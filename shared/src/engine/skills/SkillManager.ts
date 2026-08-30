@@ -45,6 +45,8 @@ export interface EngineHost {
   /** 弃置指定牌（移入弃牌堆） */
   discardCards(playerId: string, cardIds: string[]): void;
   moveCardToDiscard(card: ICard): void;
+  /** 取一个随机元素（服务端注入 rng，可复现；技能内随机抽取用） */
+  pickRandom<T>(arr: readonly T[]): T | undefined;
 }
 
 /** 技能触发上下文（host 由 SkillManager 注入） */
@@ -106,13 +108,18 @@ export class SkillManager {
   }
 
   /** 收集某玩家的可触发技能（canTrigger 通过，且该玩家角色确实拥有此技能） */
-  collect(player: IPlayer, hook: SkillHook, ctx: Omit<SkillContext, 'player'>): SkillDefinition[] {
+  collect(
+    host: EngineHost,
+    player: IPlayer,
+    hook: SkillHook,
+    ctx: Omit<SkillContext, 'player' | 'host'>,
+  ): SkillDefinition[] {
     return this.getDefinitions().filter(
       (d) =>
         // 关键：玩家角色必须拥有该技能（防止注册技能对无关角色误触发）
         player.character?.skills.some((s) => s.skillId === d.skillId) &&
         this.phaseMatchesHook(d, hook) &&
-        d.canTrigger({ player, ...ctx } as SkillContext),
+        d.canTrigger({ player, host, ...ctx } as SkillContext),
     );
   }
 

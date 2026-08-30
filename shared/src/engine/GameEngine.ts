@@ -17,7 +17,7 @@ import { getRandomCharacters } from '../data/CharacterData';
 import type { ActionRequest, InputProvider, PlayerAction, PromptOption } from './prompts';
 import { DECLINE_OPTION, nextRequestId } from './prompts';
 import type { Rng } from './rng';
-import { rngShuffle } from './rng';
+import { rngInt, rngShuffle } from './rng';
 import {
   alivePlayers,
   canReach,
@@ -137,6 +137,11 @@ export class GameEngine implements EngineHost {
     card.location = 'discard';
     card.ownerPlayerId = null;
     this.state.discardCards.push(card);
+  }
+
+  pickRandom<T>(arr: readonly T[]): T | undefined {
+    if (arr.length === 0) return undefined;
+    return arr[rngInt(this.rng, arr.length)];
   }
 
   async dealDamage(
@@ -1260,7 +1265,7 @@ export class GameEngine implements EngineHost {
   private async hookPhaseStart(playerId: string, phase: IGameState['currentTurnPhase']): Promise<void> {
     const p = getPlayer(this.state, playerId);
     if (!p.alive || !p.character) return;
-    for (const def of this.skillMgr.collect(p, 'phase_start', { phase })) {
+    for (const def of this.skillMgr.collect(this, p, 'phase_start', { phase })) {
       await this.skillMgr.tryTrigger(this, p, def, { phase });
     }
   }
@@ -1268,21 +1273,21 @@ export class GameEngine implements EngineHost {
   private async hookPhaseEnd(playerId: string, phase: IGameState['currentTurnPhase']): Promise<void> {
     const p = getPlayer(this.state, playerId);
     if (!p.alive || !p.character) return;
-    for (const def of this.skillMgr.collect(p, 'phase_end', { phase })) {
+    for (const def of this.skillMgr.collect(this, p, 'phase_end', { phase })) {
       await this.skillMgr.tryTrigger(this, p, def, { phase });
     }
   }
 
   private async hookTurnStart(playerId: string): Promise<void> {
     const p = getPlayer(this.state, playerId);
-    for (const def of this.skillMgr.collect(p, 'turn_start', {})) {
+    for (const def of this.skillMgr.collect(this, p, 'turn_start', {})) {
       await this.skillMgr.tryTrigger(this, p, def, {});
     }
   }
 
   private async hookTurnEnd(playerId: string): Promise<void> {
     const p = getPlayer(this.state, playerId);
-    for (const def of this.skillMgr.collect(p, 'turn_end', {})) {
+    for (const def of this.skillMgr.collect(this, p, 'turn_end', {})) {
       await this.skillMgr.tryTrigger(this, p, def, {});
     }
   }
@@ -1290,14 +1295,14 @@ export class GameEngine implements EngineHost {
   private async hookUseCard(playerId: string, card: ICard): Promise<void> {
     const p = getPlayer(this.state, playerId);
     if (card.cardType === 'jinang') p.jinangPlayedThisTurn = true; // 邱锦鲤·鸽子王：锦囊=技能牌
-    for (const def of this.skillMgr.collect(p, 'use_card', { card })) {
+    for (const def of this.skillMgr.collect(this, p, 'use_card', { card })) {
       await this.skillMgr.tryTrigger(this, p, def, { card });
     }
   }
 
   private async hookBecomeTarget(targetId: string, card: ICard, sourceId: string): Promise<void> {
     const target = getPlayer(this.state, targetId);
-    for (const def of this.skillMgr.collect(target, 'become_target', { card, sourceId })) {
+    for (const def of this.skillMgr.collect(this, target, 'become_target', { card, sourceId })) {
       await this.skillMgr.tryTrigger(this, target, def, { card, sourceId });
     }
   }
@@ -1322,7 +1327,7 @@ export class GameEngine implements EngineHost {
       }
     }
     const ctx: Omit<SkillContext, 'player'> = { sourceId, targetId, amount, damageOpts: opts, result };
-    for (const def of this.skillMgr.collect(target, 'damage_modify', ctx)) {
+    for (const def of this.skillMgr.collect(this, target, 'damage_modify', ctx)) {
       await this.skillMgr.tryTrigger(this, target, def, ctx);
       if (result.immune) break;
     }
@@ -1331,21 +1336,21 @@ export class GameEngine implements EngineHost {
 
   private async hookDamaged(sourceId: string | null, targetId: string, amount: number): Promise<void> {
     const target = getPlayer(this.state, targetId);
-    for (const def of this.skillMgr.collect(target, 'damaged', { sourceId, targetId, amount })) {
+    for (const def of this.skillMgr.collect(this, target, 'damaged', { sourceId, targetId, amount })) {
       await this.skillMgr.tryTrigger(this, target, def, { sourceId, targetId, amount });
     }
   }
 
   private async hookDying(playerId: string): Promise<void> {
     const p = getPlayer(this.state, playerId);
-    for (const def of this.skillMgr.collect(p, 'dying', { targetId: playerId })) {
+    for (const def of this.skillMgr.collect(this, p, 'dying', { targetId: playerId })) {
       await this.skillMgr.tryTrigger(this, p, def, { targetId: playerId });
     }
   }
 
   private async hookJudgeResult(playerId: string, judgeCard: ICard, purpose: string): Promise<void> {
     const p = getPlayer(this.state, playerId);
-    for (const def of this.skillMgr.collect(p, 'judge_result', { judgeCard, judgePurpose: purpose })) {
+    for (const def of this.skillMgr.collect(this, p, 'judge_result', { judgeCard, judgePurpose: purpose })) {
       await this.skillMgr.tryTrigger(this, p, def, { judgeCard, judgePurpose: purpose });
     }
   }
@@ -1353,7 +1358,7 @@ export class GameEngine implements EngineHost {
   private async hookKill(killerId: string | null, victimId: string): Promise<void> {
     if (!killerId) return;
     const killer = getPlayer(this.state, killerId);
-    for (const def of this.skillMgr.collect(killer, 'kill', { killerId, victimId })) {
+    for (const def of this.skillMgr.collect(this, killer, 'kill', { killerId, victimId })) {
       await this.skillMgr.tryTrigger(this, killer, def, { killerId, victimId });
     }
   }
