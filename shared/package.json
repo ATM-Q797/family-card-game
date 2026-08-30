@@ -1,0 +1,15 @@
+{
+  "name": "@jiarenpai/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "家人牌共享引擎：纯逻辑（数据/引擎/协议类型），浏览器与服务器共用",
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  }
+}

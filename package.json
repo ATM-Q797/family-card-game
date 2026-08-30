@@ -1,0 +1,32 @@
+{
+  "name": "jiarenpai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "家人牌 · 网页版多人在线联机卡牌游戏",
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "server",
+    "web",
+    "tools"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "dev:server": "npm run dev -w @jiarenpai/server",
+    "dev:web": "npm run dev -w @jiarenpai/web",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "export": "npm run export -w @jiarenpai/tools"
+  },
+  "devDependencies": {
+    "@types/node": "^26.4.0",
+    "socket.io-client": "^4.8.3",
+    "tsx": "^4.23.13",
+    "typescript": "^7.0.2",
+    "vite": "^8.2.2",
+    "vitest": "^4.1.11"
+  }
+}

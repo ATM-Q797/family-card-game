@@ -1,0 +1,19 @@
+{
+  "name": "@jiarenpai/server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "家人牌权威服务端：房间管理 / WebSocket 网关 / 引擎托管",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@jiarenpai/shared": "*",
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}

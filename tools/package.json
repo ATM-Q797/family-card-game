@@ -1,0 +1,10 @@
+{
+  "name": "@jiarenpai/tools",
+  "version": "0.1.0",
+  "private": true,
+  "description": "数据导出工具：群家人卡牌.xlsx → shared/src/data/*.generated.ts",
+  "type": "module",
+  "scripts": {
+    "export": "node export.mjs"
+  }
+}
