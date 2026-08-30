@@ -1,0 +1,14 @@
+{
+  "name": "NewProject",
+  "uuid": "bc460bd6-a58f-4cc7-b4b4-efa4e8c47900",
+  "creator": {
+    "version": "3.8.8",
+    "registry": {
+      "remote": {}
+    },
+    "dependencies": {
+      "localization-editor": "1.0.4",
+      "plugin-import-2x": "1.1.10"
+    }
+  }
+}

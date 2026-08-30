@@ -1,0 +1,23 @@
+# === 操作系统 / 编辑器 ===
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# === Node ===
+node_modules/
+*.log
+npm-debug.log*
+
+# === 构建产物 ===
+dist/
+build/
+coverage/
+
+# === 旧 Cocos 项目生成目录（NewProject/.gitignore 同规则）===
+NewProject/library/
+NewProject/temp/
+NewProject/local/
+NewProject/build/
+NewProject/profiles/
+NewProject/native
