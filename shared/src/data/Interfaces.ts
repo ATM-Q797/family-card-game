@@ -90,6 +90,14 @@ export interface IPlayer {
   shaUsedCount: number;
   /** 本回合杀无次数限制（诸葛连弩 / 技能突破） */
   unlimitedSha: boolean;
+  /** 回合级：判定阶段（乐不思蜀）跳过出牌阶段 */
+  skipPlayPhase: boolean;
+  /** 回合级：判定阶段（兵粮寸断）跳过摸牌阶段 */
+  skipDrawPhase: boolean;
+  /** 回合级：跳过弃牌阶段（邱锦鲤·鸽子王） */
+  skipDiscardPhase: boolean;
+  /** 回合级：本回合是否造成过伤害（大橘·养生大师） */
+  damageDealtThisTurn: boolean;
   /** 断线托管中 */
   isAI: boolean;
   /** 是否已亮明身份（主公开局亮明；死亡自动亮明） */
@@ -121,6 +129,10 @@ export interface IGameConfig {
   responseTimeoutMs: number;
   /** 出牌阶段倒计时（毫秒，null=不限时，默认不限） */
   playPhaseTimeoutMs: number | null;
+  /** 最大回合数（null=不限；测试/防死循环用） */
+  maxTurns?: number;
+  /** 角色已预选（跳过选角环节；测试/续局用） */
+  charactersPreselected?: boolean;
 }
 
 /** 回合六阶段顺序 */
