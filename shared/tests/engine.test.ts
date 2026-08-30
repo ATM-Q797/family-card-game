@@ -519,7 +519,13 @@ describe('濒死 / 死亡 / 奖惩 / 胜利', () => {
   });
 
   it('胜利：反贼与内奸全灭 → 主公忠臣获胜', async () => {
-    const fx = makeFixture({ hp: { 2: 1, 3: 1 }, maxTurns: 6, equipment: { 0: [card('-1马', { cardId: 'm0' })] } });
+    // p3 用曾大（避免邱锦鲤 1 血"脚底抹油"免疫干扰测试）
+    const fx = makeFixture({
+      characters: ['keqindong', 'cengdezhong', 'xiaoting', 'zengda'],
+      hp: { 2: 1, 3: 1 },
+      maxTurns: 6,
+      equipment: { 0: [card('-1马', { cardId: 'm0' })] },
+    });
     fx.at(0).handCards.push(card('诸葛连弩', { cardId: 'nu2' }), card('杀', { cardId: 'k7' }), card('杀', { cardId: 'k8' }));
     let p0Actions = 0;
     fx.input.add((req) => {

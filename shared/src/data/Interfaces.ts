@@ -98,6 +98,8 @@ export interface IPlayer {
   skipDiscardPhase: boolean;
   /** 回合级：本回合是否造成过伤害（大橘·养生大师） */
   damageDealtThisTurn: boolean;
+  /** 回合级：本回合是否使用过锦囊牌（邱锦鲤·鸽子王，技能牌=锦囊） */
+  jinangPlayedThisTurn: boolean;
   /** 断线托管中 */
   isAI: boolean;
   /** 是否已亮明身份（主公开局亮明；死亡自动亮明） */

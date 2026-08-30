@@ -30,7 +30,13 @@ import {
   phaseLabel,
   type PlayerInit,
 } from './state';
-import { SkillManager, type DamageOptions, type DamageResult, type EngineHost } from './skills/SkillManager';
+import {
+  SkillManager,
+  type DamageOptions,
+  type DamageResult,
+  type EngineHost,
+  type SkillContext,
+} from './skills/SkillManager';
 import { SKILL_REGISTRY } from './skills/registry';
 
 export interface EngineDeps {
@@ -220,8 +226,10 @@ export class GameEngine implements EngineHost {
     player.skipDrawPhase = false;
     player.skipDiscardPhase = false;
     player.damageDealtThisTurn = false;
+    player.jinangPlayedThisTurn = false;
     player.unlimitedSha = this.hasZhugeNu(player);
     for (const s of player.character?.skills ?? []) s.timesUsedThisTurn = 0;
+    await this.hookTurnEnd(pid);
   }
 
   private async runPhase(phase: IGameState['currentTurnPhase']): Promise<void> {
@@ -1250,20 +1258,18 @@ export class GameEngine implements EngineHost {
   // ─────────────────────────── 技能钩子（框架已就位，实现随技能批次接入） ───────────────────────────
 
   private async hookPhaseStart(playerId: string, phase: IGameState['currentTurnPhase']): Promise<void> {
-    for (const p of this.state.players) {
-      if (!p.alive || !p.character) continue;
-      for (const def of this.skillMgr.collect(p, 'phase_start', { phase })) {
-        await this.skillMgr.tryTrigger(this, p, def, { phase });
-      }
+    const p = getPlayer(this.state, playerId);
+    if (!p.alive || !p.character) return;
+    for (const def of this.skillMgr.collect(p, 'phase_start', { phase })) {
+      await this.skillMgr.tryTrigger(this, p, def, { phase });
     }
   }
 
   private async hookPhaseEnd(playerId: string, phase: IGameState['currentTurnPhase']): Promise<void> {
-    for (const p of this.state.players) {
-      if (!p.alive || !p.character) continue;
-      for (const def of this.skillMgr.collect(p, 'phase_end', { phase })) {
-        await this.skillMgr.tryTrigger(this, p, def, { phase });
-      }
+    const p = getPlayer(this.state, playerId);
+    if (!p.alive || !p.character) return;
+    for (const def of this.skillMgr.collect(p, 'phase_end', { phase })) {
+      await this.skillMgr.tryTrigger(this, p, def, { phase });
     }
   }
 
@@ -1283,6 +1289,7 @@ export class GameEngine implements EngineHost {
 
   private async hookUseCard(playerId: string, card: ICard): Promise<void> {
     const p = getPlayer(this.state, playerId);
+    if (card.cardType === 'jinang') p.jinangPlayedThisTurn = true; // 邱锦鲤·鸽子王：锦囊=技能牌
     for (const def of this.skillMgr.collect(p, 'use_card', { card })) {
       await this.skillMgr.tryTrigger(this, p, def, { card });
     }
@@ -1302,16 +1309,21 @@ export class GameEngine implements EngineHost {
     opts: DamageOptions,
   ): Promise<DamageResult> {
     const target = getPlayer(this.state, targetId);
-    let result: DamageResult = { amount, immune: false };
+    const result: DamageResult = { amount, immune: false };
     // 仁王盾：黑色杀免疫（青釭剑无视防具）
     const weapon = sourceId ? getPlayer(this.state, sourceId).equipmentCards.find((c) => c.subType === 'weapon') : null;
     const ignoreArmor = weapon?.name === '青釭剑';
     if (opts.isBlackSha && !ignoreArmor) {
       const renwang = target.equipmentCards.find((c) => c.name === '仁王盾');
-      if (renwang) result = { amount: 0, immune: true, reason: '仁王盾（黑色杀免疫）' };
+      if (renwang) {
+        result.amount = 0;
+        result.immune = true;
+        result.reason = '仁王盾（黑色杀免疫）';
+      }
     }
-    for (const def of this.skillMgr.collect(target, 'damage_modify', { sourceId, targetId, amount, damageOpts: opts })) {
-      await this.skillMgr.tryTrigger(this, target, def, { sourceId, targetId, amount, damageOpts: opts });
+    const ctx: Omit<SkillContext, 'player'> = { sourceId, targetId, amount, damageOpts: opts, result };
+    for (const def of this.skillMgr.collect(target, 'damage_modify', ctx)) {
+      await this.skillMgr.tryTrigger(this, target, def, ctx);
       if (result.immune) break;
     }
     return result;

@@ -63,6 +63,8 @@ export interface SkillContext {
   targetId?: string;
   amount?: number;
   damageOpts?: DamageOptions;
+  /** 可变伤害结果：技能可修改 amount / 置 immune（damage_modify 钩子专用） */
+  result?: DamageResult;
   /** 判定结果 */
   judgeCard?: ICard;
   judgePurpose?: string;
@@ -103,13 +105,14 @@ export class SkillManager {
     return [...this.registry.values()];
   }
 
-  /** 收集某玩家的可触发技能（canTrigger 通过） */
+  /** 收集某玩家的可触发技能（canTrigger 通过，且该玩家角色确实拥有此技能） */
   collect(player: IPlayer, hook: SkillHook, ctx: Omit<SkillContext, 'player'>): SkillDefinition[] {
     return this.getDefinitions().filter(
       (d) =>
-        d.canTrigger({ player, ...ctx } as SkillContext) &&
-        // hook 与 phases 的对应关系：技能声明 phases 含本钩子对应阶段才触发
-        this.phaseMatchesHook(d, hook),
+        // 关键：玩家角色必须拥有该技能（防止注册技能对无关角色误触发）
+        player.character?.skills.some((s) => s.skillId === d.skillId) &&
+        this.phaseMatchesHook(d, hook) &&
+        d.canTrigger({ player, ...ctx } as SkillContext),
     );
   }
 

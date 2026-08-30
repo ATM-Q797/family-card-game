@@ -39,6 +39,7 @@ export function createInitialGameState(
       skipDrawPhase: false,
       skipDiscardPhase: false,
       damageDealtThisTurn: false,
+      jinangPlayedThisTurn: false,
       isAI: false,
       identityVisible: (identities[i] as IGameState['players'][number]['identity']).isLord,
     })),
