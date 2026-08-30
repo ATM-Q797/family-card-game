@@ -1,0 +1,1 @@
+- [x] T1: P0 工程地基：git 版本控制、monorepo 骨架（shared/server/web）、数据层迁移（114张牌+10角色+gender）、xlsx 数据导出管线、数据单测
