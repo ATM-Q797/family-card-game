@@ -435,14 +435,28 @@ export class GameEngine implements EngineHost {
       text: `弃置 ${excess} 张手牌（手牌数 ${p.handCards.length} > 体力 ${p.hpCurrent}）`,
       cardChoices: p.handCards.map((c) => c.cardId),
       deadlineMs: this.config.responseTimeoutMs ?? RESPONSE_TIMEOUT_MS,
-      onTimeout: 'decline',
+      onTimeout: 'none', // 超时由下方随机兜底弃牌（服务端逻辑，见后）
     });
     if (act.type === 'choose_cards') {
       const picks = act.cardIds.filter((cid) => p.handCards.some((c) => c.cardId === cid));
       if (picks.length === excess) {
         this.discardCards(pid, picks);
         this.announce(`${p.playerName} 弃置了 ${picks.length} 张手牌`);
+        return;
       }
+    }
+    // 未有效弃牌（超时/选择数量不对）：系统随机弃满额，防止超时保留手牌
+    const randomPicks: string[] = [];
+    const pool = [...p.handCards];
+    for (let i = 0; i < excess && pool.length > 0; i++) {
+      const card = this.pickRandom(pool);
+      if (!card) break;
+      pool.splice(pool.indexOf(card), 1);
+      randomPicks.push(card.cardId);
+    }
+    if (randomPicks.length > 0) {
+      this.discardCards(pid, randomPicks);
+      this.announce(`${p.playerName} 超时未弃牌，系统随机弃置 ${randomPicks.length} 张手牌`);
     }
   }
 

@@ -54,7 +54,11 @@ export function renderGame(root: HTMLElement): void {
       .deck-info .big { font-size: 42px; margin-bottom: 6px; }
       .logs { width: 260px; background: #1a2418; border-radius: 10px; padding: 10px 12px; overflow-y: auto; font-size: 12px; color: #9ab89a; line-height: 1.7; }
       .me { background: #26361f; border-top: 2px solid #4a7c3a; padding: 10px 14px; }
-      .me-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; font-size: 13px; }
+      .me-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; font-size: 13px; flex-wrap: wrap; }
+      .skill-tags { display: flex; gap: 6px; }
+      .skill-tag { font-size: 12px; color: #a8d08d; background: #324631; border: 1px solid #4a7c3a; border-radius: 8px; padding: 2px 8px; cursor: help; }
+      .skill-detail { font-size: 12px; color: #c8e0b8; background: #2e3d26; border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; min-height: 0; display: none; }
+      .skill-detail.show { display: block; }
       .hand { display: flex; gap: 6px; flex-wrap: wrap; min-height: 78px; }
       .cardv { width: 58px; height: 78px; background: #f5f0e0; color: #222; border-radius: 8px; padding: 6px; box-sizing: border-box;
                cursor: pointer; position: relative; border: 2px solid transparent; user-select: none; }
@@ -98,7 +102,16 @@ export function renderGame(root: HTMLElement): void {
           <span class="hp">${hpBars(me.hpCurrent, me.hpMax)}</span>
           <div class="my-tags">${me.equipment.map((e) => `<span class="tag">${escapeHtml(e.name)}</span>`).join('')}
             ${me.judgeCards.map((j) => `<span class="tag" style="color:#ff8a7a">判定:${escapeHtml(j.name)}</span>`).join('')}</div>
+          <div class="skill-tags" id="skillTags">
+            ${(me.characterSkills ?? [])
+              .map(
+                (s) =>
+                  `<span class="skill-tag" data-desc="${escapeHtml(s.description)}">【${escapeHtml(s.name)}】</span>`,
+              )
+              .join('')}
+          </div>
         </div>
+        <div class="skill-detail" id="skillDetail"></div>
         <div class="hand" id="hand">
           ${(me.handCards ?? []).map((c) => cardHtml(c.cardId, c.name, c.suit, c.number)).join('')}
         </div>
@@ -107,6 +120,20 @@ export function renderGame(root: HTMLElement): void {
     </div>
   `;
 
+  root.querySelector('.logs')?.scrollTo({ top: 999999 });
+  // 技能标签：点击/悬停展开技能说明
+  const detail = root.querySelector('#skillDetail') as HTMLElement | null;
+  root.querySelectorAll('.skill-tag').forEach((el) => {
+    const show = () => {
+      if (!detail) return;
+      detail.textContent = (el as HTMLElement).dataset.desc ?? '';
+      detail.classList.add('show');
+    };
+    const hide = () => detail?.classList.remove('show');
+    el.addEventListener('mouseenter', show);
+    el.addEventListener('mouseleave', hide);
+    el.addEventListener('click', () => (detail?.classList.contains('show') ? hide() : show())); // 移动端点按
+  });
   renderPrompt(root, prompt, view);
 }
 
@@ -115,6 +142,15 @@ function phaseName(phase: string): string {
     { prepare: '准备阶段', judge: '判定阶段', draw: '摸牌阶段', play: '出牌阶段', discard: '弃牌阶段', end: '结束阶段' }[phase] ??
     phase
   );
+}
+
+/** 按牌名推断是否需要目标（客户端展示辅助；校验仍以服务端为准） */
+function guessTargetType(name: string): string {
+  const map: Record<string, string> = {
+    杀: 'sha', 顺手牵羊: 'shunshou', 过河拆桥: 'guochai', 决斗: 'juedou',
+    乐不思蜀: 'le', 兵粮寸断: 'bingliang', 闪电: 'shandian',
+  };
+  return map[name] ?? 'auto';
 }
 
 function hpBars(current: number, max: number): string {
@@ -167,25 +203,44 @@ function renderPrompt(root: HTMLElement, prompt: PromptPayload | null, view: Gam
 
   const countdownSpan = `<span class="countdown" id="cd"></span>`;
   if (prompt.kind === 'play_phase') {
-    // 出牌阶段：点选手牌 + 点选目标 + 操作按钮
+    // 出牌阶段：点选手牌 →（需要的牌）点目标玩家 → 点「出牌」确认
     bar.innerHTML = `
-      <div class="prompt-text">你的出牌阶段（点选手牌 → 点选目标玩家 → 出牌）${countdownSpan}</div>
+      <div class="prompt-text" id="playTitle">你的出牌阶段（点选手牌${'<'}需要目标时再点玩家${'>'}，点「出牌」打出）${countdownSpan}</div>
       <div class="prompt-opts">
-        <button id="btnEndPlay">结束出牌</button>
+        <button id="btnPlay" disabled>出 牌</button>
+        <button id="btnEndPlay" class="decline">结束出牌</button>
         <span id="playHint" style="align-self:center;color:#9ab89a;font-size:13px"></span>
       </div>
     `;
+    // 需要目标的牌
+    const TARGETED = new Set(['sha', 'shunshou', 'guochai', 'juedou', 'le', 'bingliang']);
     let selectedCardId: string | null = null;
+    let selectedTargetId: string | null = null;
+    const btnPlay = bar.querySelector('#btnPlay') as HTMLButtonElement;
+    const hint = bar.querySelector('#playHint') as HTMLElement;
+    const title = bar.querySelector('#playTitle') as HTMLElement;
+
+    const refresh = () => {
+      btnPlay.disabled = !selectedCardId;
+      if (!selectedCardId) {
+        title.innerHTML = `你的出牌阶段（点选手牌打出）${countdownSpan}`;
+      } else {
+        const name = getState().view?.players
+          .find((p) => p.playerId === myPlayerId)?.handCards?.find((c) => c.cardId === selectedCardId)?.name ?? '';
+        const needsTarget = TARGETED.has(guessTargetType(name));
+        title.innerHTML = `已选【${escapeHtml(name)}】${needsTarget ? ' — 请点击目标玩家' : ' — 无需目标，直接出牌'}${countdownSpan}`;
+      }
+    };
+
     root.querySelectorAll('.cardv').forEach((el) => {
       el.addEventListener('click', () => {
         const id = (el as HTMLElement).dataset.cardId;
         root.querySelectorAll('.cardv').forEach((c) => c.classList.remove('selected'));
-        if (id) {
-          (el as HTMLElement).classList.add('selected');
-          selectedCardId = id;
-          const hint = root.querySelector('#playHint');
-          if (hint) hint.textContent = '已选手牌，点击目标玩家或结束出牌';
-        }
+        if (!id) return;
+        (el as HTMLElement).classList.add('selected');
+        selectedCardId = id;
+        selectedTargetId = null;
+        refresh();
       });
     });
     root.querySelectorAll('.opponents .player-card').forEach((el) => {
@@ -194,9 +249,27 @@ function renderPrompt(root: HTMLElement, prompt: PromptPayload | null, view: Gam
         const idx = [...(el.parentElement?.children ?? [])].indexOf(el);
         const target = view.players.filter((p) => p.playerId !== myPlayerId)[idx];
         if (!target) return;
-        client.submitAction(prompt.promptId, { type: 'play_card', cardId: selectedCardId, targets: [target.playerId] });
-        selectedCardId = null;
+        selectedTargetId = target.playerId;
+        hint.textContent = `目标：${target.playerName}，点「出牌」打出`;
       });
+    });
+    btnPlay.addEventListener('click', () => {
+      if (!selectedCardId) return;
+      const name = getState().view?.players
+        .find((p) => p.playerId === myPlayerId)?.handCards?.find((c) => c.cardId === selectedCardId)?.name ?? '';
+      const needsTarget = TARGETED.has(guessTargetType(name));
+      if (needsTarget && !selectedTargetId) {
+        hint.textContent = '⚠ 该牌需要选择目标玩家';
+        return;
+      }
+      client.submitAction(prompt.promptId, {
+        type: 'play_card',
+        cardId: selectedCardId,
+        targets: needsTarget && selectedTargetId ? [selectedTargetId] : [],
+      });
+      selectedCardId = null;
+      selectedTargetId = null;
+      hint.textContent = '';
     });
     bar.querySelector('#btnEndPlay')?.addEventListener('click', () => {
       client.submitAction(prompt.promptId, { type: 'end_play' });

@@ -204,7 +204,9 @@ describe('大橘·股神附体（摸牌阶段判定红桃摸4/黑桃跳过）', 
     respondOnce(fx, 'use_skill', 0, 'use'); // 摸牌阶段发动
     await fx.engine.run();
     expect(fx.state.logs.some((l) => l.includes('摸 4 张牌'))).toBe(true);
-    expect(fx.at(0).handCards.length).toBe(4 + 4); // 初始4 + 技能摸4，无默认摸2
+    // 4初始+4技能=8 > 体力5 → 弃牌阶段脚本只选1张(数量无效) → 系统随机弃3张（P4 联调新增兜底）
+    expect(fx.at(0).handCards.length).toBe(8 - 3);
+    expect(fx.state.logs.some((l) => l.includes('系统随机弃置 3 张手牌'))).toBe(true);
   });
 
   it('判定黑桃：跳过摸牌阶段', async () => {
