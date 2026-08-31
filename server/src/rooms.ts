@@ -9,10 +9,12 @@
  */
 import {
   GameEngine,
+  createFullDeck,
   createInitialGameState,
   createShuffledIdentityPool,
   getViewForPlayer,
   mulberry32,
+  rngShuffle,
   type ActionRequest,
   type IGameConfig,
   type IGameState,
@@ -316,6 +318,9 @@ export class RoomManager {
     room.rng = rng;
     room.input = input;
     room.state = state;
+    // 关键：初始化牌库（createInitialGameState 只有空牌堆，fromState 不洗牌——P4 联调发现的真 bug）
+    state.deckCards = rngShuffle(rng, createFullDeck());
+    state.gameStarted = true;
     room.phase = 'playing';
     room.engine = GameEngine.fromState({ input, rng, config: room.config }, state);
     this.host.broadcastRoom(room.roomCode, 'gameStart', {
