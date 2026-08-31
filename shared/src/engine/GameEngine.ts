@@ -32,6 +32,7 @@ import {
 } from './state';
 import {
   SkillManager,
+  playerHasSkill,
   type DamageOptions,
   type DamageResult,
   type EngineHost,
@@ -53,6 +54,8 @@ export class GameEngine implements EngineHost {
   private readonly rng: Rng;
   private readonly config: IGameConfig;
   private readonly skillMgr = new SkillManager(SKILL_REGISTRY);
+  /** 本次锦囊结算不可被无懈可击（梅梅·新闻学大佬"无人质疑"） */
+  private wuxieBlocked = false;
 
   private constructor(deps: EngineDeps, state: IGameState) {
     this.input = deps.input;
@@ -142,6 +145,33 @@ export class GameEngine implements EngineHost {
   pickRandom<T>(arr: readonly T[]): T | undefined {
     if (arr.length === 0) return undefined;
     return arr[rngInt(this.rng, arr.length)];
+  }
+
+  revealTopCard(): ICard | null {
+    const card = this.drawCard();
+    if (!card) this.announce('牌堆与弃牌堆皆空，无法展示');
+    return card;
+  }
+
+  async useCard(
+    playerId: string,
+    cardId: string,
+    targets: string[],
+    opts: { skipWuxie?: boolean } = {},
+  ): Promise<void> {
+    const player = getPlayer(this.state, playerId);
+    const card = player.handCards.find((c) => c.cardId === cardId);
+    if (!card) {
+      this.announce('无效操作：牌不在手牌中');
+      return;
+    }
+    const prev = this.wuxieBlocked;
+    if (opts.skipWuxie) this.wuxieBlocked = true;
+    try {
+      await this.resolveCardUse(player, card, card.subType, targets);
+    } finally {
+      this.wuxieBlocked = prev;
+    }
   }
 
   async dealDamage(
@@ -453,17 +483,39 @@ export class GameEngine implements EngineHost {
       }
     }
     const asSubType = act.asSubType ?? card.subType;
+    await this.resolveCardUse(player, card, asSubType, act.targets, act.extraCardIds);
+  }
+
+  /** 出牌解析核心（供 useCard / 技能调用；含合法性校验、反制钩子、效果结算） */
+  private async resolveCardUse(
+    player: IPlayer,
+    card: ICard,
+    asSubType: CardSubType,
+    targets: string[],
+    extraCardIds?: string[],
+  ): Promise<void> {
+    const act = {
+      cardId: card.cardId,
+      extraCardIds,
+      targets,
+      asSubType,
+    } as Extract<PlayerAction, { type: 'play_card' }>;
     const check = this.validatePlay(player, card, asSubType, act);
     if (!check.ok) {
       this.announce(`不能使用【${card.name}】：${check.reason}`);
       return;
     }
     // 附加牌（丈八蛇矛等）先弃置
-    if (act.extraCardIds) this.discardCards(pid, act.extraCardIds);
+    if (extraCardIds) this.discardCards(player.playerId, extraCardIds);
     // 移出主牌
     player.handCards.splice(player.handCards.indexOf(card), 1);
     this.announce(`${player.playerName} 使用【${card.name}】`);
-    await this.hookUseCard(pid, card);
+    await this.hookUseCard(player.playerId, card);
+    // 杠精本杠：回合外他人可打出相同牌反制
+    if (await this.hookCounterCard(player.playerId, card)) {
+      this.moveCardToDiscard(card);
+      return;
+    }
     switch (card.cardType) {
       case 'basic':
         await this.resolveBasicCard(player, card, asSubType, act);
@@ -492,6 +544,10 @@ export class GameEngine implements EngineHost {
       return { ok: false, reason: '闪只能用于响应' };
     }
     if (card.cardType === 'basic') {
+      // 小彩彩·真性情：可将闪当杀使用（格挡当攻击）
+      if (card.subType === 'shan' && asSubType === 'sha' && !playerHasSkill(player, 'xiaocaicai_s1')) {
+        return { ok: false, reason: '只有【真性情】可将闪当杀使用' };
+      }
       if (asSubType === 'sha') {
         const limit = player.unlimitedSha ? Number.POSITIVE_INFINITY : 1;
         if (player.shaUsedCount >= limit) return { ok: false, reason: '本回合出杀次数已达上限' };
@@ -592,6 +648,39 @@ export class GameEngine implements EngineHost {
   private async resolveShaAgainst(attacker: IPlayer, shaCard: ICard, target: IPlayer): Promise<void> {
     this.announce(`${attacker.playerName} 对 ${target.playerName} 出【杀】`);
     await this.hookBecomeTarget(target.playerId, shaCard, attacker.playerId);
+
+    // 曾大·曾氏家族（限定技）：让德忠代出杀（攻击）
+    const zengdaS3 = attacker.character?.skills.find((s) => s.skillId === 'zengda_s3');
+    if (zengdaS3 && !zengdaS3.limitedUsed) {
+      const dez = this.state.players.find((p) => p.alive && p.character?.characterId === 'cengdezhong');
+      if (dez && dez.handCards.some((c) => c.subType === 'sha')) {
+        const pick = await this.input.request({
+          requestId: nextRequestId(),
+          playerId: attacker.playerId,
+          kind: 'skill_choice',
+          text: `【曾氏家族】让 ${dez.playerName} 代你出这张杀？（限定技）`,
+          options: [
+            { id: 'use', text: '发动（德忠出杀，摸 1 张）' },
+            DECLINE_OPTION,
+          ],
+          deadlineMs: this.config.responseTimeoutMs ?? RESPONSE_TIMEOUT_MS,
+          onTimeout: 'decline',
+        });
+        if (pick.type === 'respond' && pick.option === 'use') {
+          const shaOfDez = dez.handCards.find((c) => c.subType === 'sha');
+          if (shaOfDez) {
+            dez.handCards.splice(dez.handCards.indexOf(shaOfDez), 1);
+            this.moveCardToDiscard(shaOfDez);
+            zengdaS3.limitedUsed = true;
+            await this.drawCards(dez.playerId, 1);
+            this.announce(`${dez.playerName} 替 ${attacker.playerName} 打出【杀】（曾氏家族）`);
+          }
+        }
+      }
+    }
+
+    // 出杀指定目标后（阿花·男人只有挂在墙上才会老实）
+    await this.hookShaTargeted(attacker, target);
 
     // 雌雄双股剑：异性目标
     const cixiong = attacker.equipmentCards.find((c) => c.name === '雌雄双股剑');
@@ -739,8 +828,38 @@ export class GameEngine implements EngineHost {
     });
   }
 
-  /** 询问目标是否出闪（八卦阵先判定） */
+  /** 询问目标是否出闪（八卦阵/曾氏家族代闪/真性情杀当闪） */
   private async askShan(target: IPlayer, attacker: IPlayer): Promise<boolean> {
+    // 曾大·曾氏家族（限定技）：让德忠代出闪
+    const zengdaS3 = target.character?.skills.find((s) => s.skillId === 'zengda_s3');
+    if (zengdaS3 && !zengdaS3.limitedUsed) {
+      const dez = this.state.players.find((p) => p.alive && p.character?.characterId === 'cengdezhong');
+      if (dez && dez.handCards.some((c) => c.subType === 'shan')) {
+        const pick = await this.input.request({
+          requestId: nextRequestId(),
+          playerId: target.playerId,
+          kind: 'skill_choice',
+          text: `【曾氏家族】让 ${dez.playerName} 代你出闪？（限定技）`,
+          options: [
+            { id: 'use', text: '发动（德忠出闪，摸 1 张）' },
+            DECLINE_OPTION,
+          ],
+          deadlineMs: this.config.responseTimeoutMs ?? RESPONSE_TIMEOUT_MS,
+          onTimeout: 'decline',
+        });
+        if (pick.type === 'respond' && pick.option === 'use') {
+          const shan = dez.handCards.find((c) => c.subType === 'shan');
+          if (shan) {
+            dez.handCards.splice(dez.handCards.indexOf(shan), 1);
+            this.moveCardToDiscard(shan);
+            zengdaS3.limitedUsed = true;
+            await this.drawCards(dez.playerId, 1);
+            this.announce(`${dez.playerName} 替 ${target.playerName} 打出【闪】（曾氏家族）`);
+            return true;
+          }
+        }
+      }
+    }
     const bagua = target.equipmentCards.find((c) => c.name === '八卦阵');
     if (bagua) {
       const j = await this.judge(target.playerId, '八卦阵');
@@ -751,7 +870,9 @@ export class GameEngine implements EngineHost {
       this.announce(`八卦阵判定为黑色，${target.playerName} 需正常出闪`);
     }
     const shanCards = target.handCards.filter((c) => c.subType === 'shan');
-    if (shanCards.length === 0) return false;
+    // 小彩彩·真性情：可将杀当闪使用（攻击当格挡）
+    const shaAsShan = playerHasSkill(target, 'xiaocaicai_s1') ? target.handCards.filter((c) => c.subType === 'sha') : [];
+    if (shanCards.length + shaAsShan.length === 0) return false;
     const act = await this.input.request({
       requestId: nextRequestId(),
       playerId: target.playerId,
@@ -759,6 +880,7 @@ export class GameEngine implements EngineHost {
       text: `${attacker.playerName} 对你出【杀】，是否出闪？`,
       options: [
         ...shanCards.map((c) => ({ id: `shan:${c.cardId}`, text: `打出【闪】`, cardId: c.cardId })),
+        ...shaAsShan.map((c) => ({ id: `shan:${c.cardId}`, text: `打出【杀】当闪（真性情）`, cardId: c.cardId })),
         DECLINE_OPTION,
       ],
       deadlineMs: this.config.responseTimeoutMs ?? RESPONSE_TIMEOUT_MS,
@@ -795,6 +917,7 @@ export class GameEngine implements EngineHost {
         for (const t of ccwOrder(this.state, player.playerId, [player.playerId])) {
           if (!t.alive || this.state.gameEnded) continue;
           if (await this.wuxieChain(`${card.name} 对 ${t.playerName} 的效果`)) continue;
+          if (await this.hookBecomeTarget(t.playerId, card, player.playerId)) continue; // 可钦董·理解能力0分
           const used = await this.askPlayCardForResponse(t, 'sha', `${player.playerName} 使用【南蛮入侵】，请打出【杀】`);
           if (!used) {
             this.announce(`${t.playerName} 未打出杀`);
@@ -808,6 +931,7 @@ export class GameEngine implements EngineHost {
         for (const t of ccwOrder(this.state, player.playerId, [player.playerId])) {
           if (!t.alive || this.state.gameEnded) continue;
           if (await this.wuxieChain(`${card.name} 对 ${t.playerName} 的效果`)) continue;
+          if (await this.hookBecomeTarget(t.playerId, card, player.playerId)) continue;
           const used = await this.askPlayCardForResponse(t, 'shan', `${player.playerName} 使用【万箭齐发】，请打出【闪】`);
           if (!used) {
             this.announce(`${t.playerName} 未打出闪`);
@@ -821,6 +945,7 @@ export class GameEngine implements EngineHost {
         for (const t of ccwOrder(this.state, player.playerId)) {
           if (!t.alive || this.state.gameEnded) continue;
           if (await this.wuxieChain(`${card.name} 对 ${t.playerName} 的效果`)) continue;
+          if (await this.hookBecomeTarget(t.playerId, card, player.playerId)) continue;
           if (t.hpCurrent < t.hpMax) this.heal(t.playerId, 1);
         }
         break;
@@ -870,6 +995,7 @@ export class GameEngine implements EngineHost {
       case 'wuzhong': {
         if (await this.wuxieCancelled(card)) break;
         this.moveCardToDiscard(card);
+        if (await this.hookBecomeTarget(player.playerId, card, player.playerId)) break; // 目标是自己
         await this.drawCards(player.playerId, 2);
         break;
       }
@@ -877,6 +1003,7 @@ export class GameEngine implements EngineHost {
         if (await this.wuxieCancelled(card)) break;
         this.moveCardToDiscard(card);
         if (!targetId) break;
+        if (await this.hookBecomeTarget(targetId, card, player.playerId)) break;
         const taken = await this.chooseCardFromTarget(player, targetId, '获得');
         if (taken) {
           taken.location = 'hand';
@@ -890,6 +1017,7 @@ export class GameEngine implements EngineHost {
         if (await this.wuxieCancelled(card)) break;
         this.moveCardToDiscard(card);
         if (!targetId) break;
+        if (await this.hookBecomeTarget(targetId, card, player.playerId)) break;
         const dropped = await this.chooseCardFromTarget(player, targetId, '弃置');
         if (dropped) this.announce(`${getPlayer(this.state, targetId).playerName} 的【${dropped.name}】被弃置`);
         break;
@@ -898,6 +1026,7 @@ export class GameEngine implements EngineHost {
         if (await this.wuxieCancelled(card)) break;
         this.moveCardToDiscard(card);
         if (!targetId) break;
+        if (await this.hookBecomeTarget(targetId, card, player.playerId)) break;
         await this.resolveDuel(player, getPlayer(this.state, targetId));
         break;
       }
@@ -919,6 +1048,10 @@ export class GameEngine implements EngineHost {
       this.moveCardToDiscard(card);
       return;
     }
+    if (await this.hookBecomeTarget(targetId, card, player.playerId)) {
+      this.moveCardToDiscard(card);
+      return;
+    }
     const target = getPlayer(this.state, targetId);
     card.location = 'judge';
     card.ownerPlayerId = targetId;
@@ -928,6 +1061,7 @@ export class GameEngine implements EngineHost {
 
   /** 无懈可击链：从当前回合玩家起逆时针询问；返回 true 表示效果被抵消 */
   private async wuxieChain(description: string): Promise<boolean> {
+    if (this.wuxieBlocked) return false; // 本次锦囊不可被无懈（梅梅·新闻学大佬）
     const order = ccwOrder(this.state, this.state.currentPlayerId!);
     return this.wuxieRound(order, description);
   }
@@ -989,10 +1123,14 @@ export class GameEngine implements EngineHost {
     }
   }
 
-  /** 响应型打出：从手牌中打出一张指定子类型的牌（南蛮打杀/万箭打闪/决斗打杀） */
+  /** 响应型打出：从手牌中打出一张指定子类型的牌（南蛮打杀/万箭打闪/决斗打杀；真性情可反向替代） */
   private async askPlayCardForResponse(p: IPlayer, subType: CardSubType, text: string): Promise<boolean> {
     const usable = p.handCards.filter((c) => c.subType === subType);
-    if (usable.length === 0) return false;
+    // 小彩彩·真性情：杀闪互转（打杀可用闪、打闪可用杀）
+    const swapped = playerHasSkill(p, 'xiaocaicai_s1')
+      ? p.handCards.filter((c) => (subType === 'sha' ? c.subType === 'shan' : c.subType === 'sha'))
+      : [];
+    if (usable.length + swapped.length === 0) return false;
     const act = await this.input.request({
       requestId: nextRequestId(),
       playerId: p.playerId,
@@ -1000,6 +1138,7 @@ export class GameEngine implements EngineHost {
       text,
       options: [
         ...usable.map((c) => ({ id: `card:${c.cardId}`, text: `打出【${c.name}】`, cardId: c.cardId })),
+        ...swapped.map((c) => ({ id: `card:${c.cardId}`, text: `打出【${c.name}】当${subType === 'sha' ? '杀' : '闪'}（真性情）`, cardId: c.cardId })),
         DECLINE_OPTION,
       ],
       deadlineMs: this.config.responseTimeoutMs ?? RESPONSE_TIMEOUT_MS,
@@ -1300,11 +1439,35 @@ export class GameEngine implements EngineHost {
     }
   }
 
-  private async hookBecomeTarget(targetId: string, card: ICard, sourceId: string): Promise<void> {
+  private async hookBecomeTarget(targetId: string, card: ICard, sourceId: string): Promise<boolean> {
     const target = getPlayer(this.state, targetId);
-    for (const def of this.skillMgr.collect(this, target, 'become_target', { card, sourceId })) {
-      await this.skillMgr.tryTrigger(this, target, def, { card, sourceId });
+    const ctx: Omit<SkillContext, 'player' | 'host'> = { card, sourceId, cancelled: false };
+    for (const def of this.skillMgr.collect(this, target, 'become_target', ctx)) {
+      await this.skillMgr.tryTrigger(this, target, def, ctx);
+      if (ctx.cancelled) return true; // 技能取消了对该目标的效果（可钦董·理解能力0分）
     }
+    return false;
+  }
+
+  /** 出杀指定目标后（攻击者技能：阿花·男人只有挂在墙上才会老实） */
+  private async hookShaTargeted(attacker: IPlayer, target: IPlayer): Promise<void> {
+    const ctx: Omit<SkillContext, 'player' | 'host'> = { targetId: target.playerId };
+    for (const def of this.skillMgr.collect(this, attacker, 'sha_target', ctx)) {
+      await this.skillMgr.tryTrigger(this, attacker, def, ctx);
+    }
+  }
+
+  /** 回合外他人出牌时的反制钩子（Ceng德忠·杠精本杠）；返回 true 表示该牌被反制 */
+  private async hookCounterCard(userId: string, card: ICard): Promise<boolean> {
+    const ctx: Omit<SkillContext, 'player' | 'host'> = { card, cancelled: false };
+    for (const p of this.state.players) {
+      if (!p.alive || p.playerId === userId || p.playerId === this.state.currentPlayerId) continue;
+      for (const def of this.skillMgr.collect(this, p, 'counter_card', ctx)) {
+        await this.skillMgr.tryTrigger(this, p, def, ctx);
+        if (ctx.cancelled) return true;
+      }
+    }
+    return false;
   }
 
   private async hookDamageModify(

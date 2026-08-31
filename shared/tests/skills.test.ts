@@ -115,10 +115,15 @@ function playOnce(fx: Fixture, seat: number, action: PlayerAction): void {
   });
 }
 
-function respondOnce(fx: Fixture, kind: string, playerSeat: number, optionId: string): void {
+function respondOnce(fx: Fixture, kind: string, playerSeat: number, optionId: string, skillId?: string): void {
   let fired = false;
   fx.input.add((req) => {
-    if (req.kind === kind && req.playerId === fx.at(playerSeat).playerId && !fired) {
+    if (
+      req.kind === kind &&
+      req.playerId === fx.at(playerSeat).playerId &&
+      (!skillId || (req as { meta?: { skillId?: string } }).meta?.skillId === skillId) &&
+      !fired
+    ) {
       fired = true;
       return req.options?.some((o) => o.id === optionId)
         ? ({ type: 'respond', option: optionId } as PlayerAction)
@@ -363,6 +368,205 @@ describe('Ceng德忠·嘴臭大王（全场判定弃牌）', () => {
     await fx.engine.run();
     const clubDiscards = fx.state.logs.filter((l) => l.includes('判定为梅花，弃置 1 张手牌'));
     expect(clubDiscards.length).toBe(2); // p0、p1 梅花弃牌；p2、p3 红桃不弃
+  });
+});
+
+
+describe('可钦董·理解能力0分（被锦囊指定判定红桃无视）', () => {
+  it('南蛮入侵对可钦董无效', async () => {
+    // p2 = 可钦董，被 p0 的南蛮指定
+    const fx = makeFixture({ characters: ['cengdezhong', 'xiaoting', 'keqindong', 'zengda'] });
+    fx.judgePops(card('桃', { cardId: 'j_red', suit: 'heart', number: 5 }), 18); // p2 的免疫判定（第19次抽牌）
+    fx.at(0).handCards.push(card('南蛮入侵', { cardId: 'nm' }));
+    playOnce(fx, 0, { type: 'play_card', cardId: 'nm', targets: [] });
+    await fx.engine.run();
+    expect(fx.at(2).hpCurrent).toBe(fx.at(2).hpMax); // 免疫，未受伤
+    expect(fx.state.logs.some((l) => l.includes('无视该锦囊效果'))).toBe(true);
+  });
+});
+
+describe('Ceng德忠·杠精本杠（回合外相同牌反制）', () => {
+  it('他人出杀被德忠用相同杀反制', async () => {
+    // p0 = 德忠（主公），p1 = 可钦董在别人回合出杀
+    const fx = makeFixture({ characters: ['cengdezhong', 'keqindong', 'xiaoting', 'qiujinli'], maxTurns: 2 });
+    fx.at(1).handCards.push(card('杀', { cardId: 's1' }));
+    fx.at(0).handCards.push(card('杀', { cardId: 's2' })); // 德忠的相同牌
+    let played = false;
+    fx.input.add((req) => {
+      if (req.kind === 'play_phase' && req.playerId === 'p1' && !played) {
+        played = true;
+        return { type: 'play_card', cardId: 's1', targets: ['p2'] };
+      }
+      return null;
+    });
+    respondOnce(fx, 'use_skill', 0, 'use', 'cengdezhong_s1'); // 德忠确认发动杠精本杠
+    respondOnce(fx, 'skill_choice', 0, 'use'); // 德忠打出相同杀反制
+    await fx.engine.run();
+    expect(fx.at(2).hpCurrent).toBe(fx.at(2).hpMax); // 杀被反制，p2 无伤
+    expect(fx.state.logs.some((l) => l.includes('杠精本杠'))).toBe(true);
+  });
+});
+
+describe('晓婷·我家JW会帮我（回合末展示锦囊并打出）', () => {
+  it('展示牌堆顶无中生有并打出', async () => {
+    const fx = makeFixture({ characters: ['xiaoting', 'cengdezhong', 'keqindong', 'qiujinli'] });
+    fx.judgePops(card('无中生有', { cardId: 'wz_top', suit: 'diamond', number: 3 }), 18); // 结束阶段第19次抽牌
+    await fx.engine.run();
+    expect(fx.state.logs.some((l) => l.includes('展示牌堆顶【无中生有】'))).toBe(true);
+    expect(fx.state.logs.some((l) => l.includes('使用【无中生有】'))).toBe(true);
+  });
+});
+
+describe('梅梅·共产主义战士（摸牌阶段改抽他人手牌）', () => {
+  it('抽取 3 名玩家各 1 张手牌并弃置 1 张', async () => {
+    const fx = makeFixture({ characters: ['meimei', 'cengdezhong', 'xiaoting', 'qiujinli'] });
+    respondOnce(fx, 'use_skill', 0, 'use'); // 摸牌阶段发动
+    let step = 0;
+    fx.input.add((req) => {
+      if (req.kind === 'choose_player' && req.playerId === 'p0') {
+        step += 1;
+        if (step <= 3) return { type: 'choose_player', playerId: `p${step}` };
+      }
+      if (req.kind === 'choose_cards' && req.text.includes('共产主义战士')) {
+        return { type: 'choose_cards', cardIds: [req.cardChoices![0]!] };
+      }
+      return null;
+    });
+    await fx.engine.run();
+    const draws = fx.state.logs.filter((l) => l.includes('抽取了'));
+    expect(draws.length).toBe(3);
+    expect(fx.at(1).handCards.length).toBe(3); // 各被抽走 1 张
+    expect(fx.at(2).handCards.length).toBe(3);
+    expect(fx.at(3).handCards.length).toBe(3);
+    expect(fx.state.logs.some((l) => l.includes('弃置了 1 张牌'))).toBe(true);
+  });
+});
+
+describe('梅梅·新闻学大佬（手牌当任意牌+质疑）', () => {
+  it('声明万箭齐发且无人质疑：正常结算且不可无懈', async () => {
+    const fx = makeFixture({ characters: ['meimei', 'cengdezhong', 'xiaoting', 'qiujinli'] });
+    fx.at(0).handCards.push(card('杀', { cardId: 'fake_wanjian', suit: 'spade', number: 7 }));
+    respondOnce(fx, 'use_skill', 0, 'use', 'meimei_s2'); // 出牌阶段发动新闻学大佬
+    fx.input.add((req) => {
+      if (req.kind === 'choose_cards' && req.text.includes('新闻学大佬')) {
+        return { type: 'choose_cards', cardIds: ['fake_wanjian'] };
+      }
+      if (req.kind === 'skill_choice' && req.text.includes('声称')) {
+        return { type: 'respond', option: 'decline' }; // 无人质疑
+      }
+      return null;
+    });
+    respondOnce(fx, 'skill_choice', 0, 'wanjian'); // 声明为万箭齐发
+    await fx.engine.run();
+    expect(fx.state.logs.some((l) => l.includes('无人质疑'))).toBe(true);
+    expect(fx.at(1).hpCurrent).toBe(fx.at(1).hpMax - 1); // 万箭造成伤害
+    expect(fx.at(2).hpCurrent).toBe(fx.at(2).hpMax - 1);
+    expect(fx.at(3).hpCurrent).toBe(fx.at(3).hpMax - 1);
+  });
+
+  it('声明桃被质疑且撒谎：质疑者摸 2 张，牌作废', async () => {
+    const fx = makeFixture({ characters: ['meimei', 'cengdezhong', 'xiaoting', 'qiujinli'] });
+    fx.at(0).handCards.push(card('杀', { cardId: 'fake_tao', suit: 'spade', number: 7 }));
+    respondOnce(fx, 'use_skill', 0, 'use', 'meimei_s2');
+    fx.input.add((req) => {
+      if (req.kind === 'choose_cards' && req.text.includes('新闻学大佬')) {
+        return { type: 'choose_cards', cardIds: ['fake_tao'] };
+      }
+      if (req.kind === 'skill_choice' && req.text.includes('声称')) {
+        // p1 第一个质疑，其余人不会再被问
+        return { type: 'respond', option: 'challenge' };
+      }
+      return null;
+    });
+    respondOnce(fx, 'skill_choice', 0, 'tao'); // 声明为桃
+    await fx.engine.run();
+    expect(fx.state.logs.some((l) => l.includes('质疑成功'))).toBe(true);
+    expect(fx.at(1).handCards.length).toBe(4 + 2); // 初始4 + 摸2
+    expect(fx.at(0).handCards.some((c) => c.cardId === 'fake_tao')).toBe(false); // 牌作废
+  });
+});
+
+describe('阿花·发癫（猜颜色判定）', () => {
+  it('阿花猜错颜色扣 1 血', async () => {
+    const fx = makeFixture({ characters: ['ahua', 'cengdezhong', 'xiaoting', 'qiujinli'] });
+    fx.judgePops(card('杀', { cardId: 'j_black', suit: 'spade', number: 5 }), 18); // 阿花的判定
+    fx.at(0).handCards.push(card('杀', { cardId: 'discard_me' }));
+    respondOnce(fx, 'use_skill', 0, 'use', 'ahua_s1'); // 发动发癫
+    let chooseStep = 0;
+    fx.input.add((req) => {
+      if (req.kind === 'choose_cards' && req.text.includes('发癫')) {
+        return { type: 'choose_cards', cardIds: ['discard_me'] };
+      }
+      if (req.kind === 'choose_player' && req.playerId === 'p0') {
+        chooseStep += 1;
+        if (chooseStep === 1) return { type: 'choose_player', playerId: 'p1' };
+        if (chooseStep === 2) return { type: 'choose_player', playerId: 'p2' };
+      }
+      return null;
+    });
+    respondOnce(fx, 'skill_choice', 0, 'red'); // 阿花猜红色
+    await fx.engine.run();
+    expect(fx.state.logs.some((l) => l.includes('猜错了'))).toBe(true);
+    expect(fx.at(0).hpCurrent).toBe(fx.at(0).hpMax - 1); // 猜错扣 1 血
+  });
+});
+
+describe('阿花·男人只有挂在墙上才会老实（攻击男性）', () => {
+  it('出杀指定男性后目标选择摸 1 张', async () => {
+    const fx = makeFixture({ characters: ['ahua', 'cengdezhong', 'xiaoting', 'qiujinli'] });
+    fx.at(0).handCards.push(card('杀', { cardId: 's1' }));
+    playOnce(fx, 0, { type: 'play_card', cardId: 's1', targets: ['p1'] });
+    respondOnce(fx, 'use_skill', 0, 'use', 'ahua_s2'); // 阿花发动（排除发癫的确认）
+    respondOnce(fx, 'skill_choice', 1, 'draw'); // 德忠（男性）选择摸 1 张
+    await fx.engine.run();
+    expect(fx.at(1).handCards.length).toBe(4 + 1); // 初始4 + 技能摸1（若被杀命中需出闪，这里断言摸牌）
+    expect(fx.state.logs.some((l) => l.includes('男人只有挂在墙上才会老实'))).toBe(true);
+  });
+});
+
+describe('曾大·曾氏家族（限定技：德忠代出闪）', () => {
+  it('被杀时让德忠代出闪并奖励摸 1 张', async () => {
+    const fx = makeFixture({
+      characters: ['keqindong', 'cengdezhong', 'zengda', 'qiujinli'],
+      equipment: { 0: [card('-1马', { cardId: 'm1' })] },
+      hands: { 1: [card('闪', { cardId: 'dez_shan' })] },
+    });
+    fx.at(0).handCards.push(card('杀', { cardId: 's1' }));
+    playOnce(fx, 0, { type: 'play_card', cardId: 's1', targets: ['p2'] });
+    respondOnce(fx, 'skill_choice', 2, 'use'); // 曾大发动曾氏家族
+    await fx.engine.run();
+    expect(fx.at(2).hpCurrent).toBe(fx.at(2).hpMax); // 代闪成功，无伤
+    expect(fx.state.logs.some((l) => l.includes('曾氏家族'))).toBe(true);
+    const skill = fx.at(2).character?.skills.find((s) => s.skillId === 'zengda_s3');
+    expect(skill?.limitedUsed).toBe(true); // 限定技已使用
+  });
+});
+
+describe('小彩彩·真性情（杀闪互转）', () => {
+  it('出牌阶段用闪当杀', async () => {
+    const fx = makeFixture({ characters: ['xiaocaicai', 'cengdezhong', 'xiaoting', 'qiujinli'] });
+    fx.at(0).handCards.push(card('闪', { cardId: 'shan_as_sha' }));
+    playOnce(fx, 0, { type: 'play_card', cardId: 'shan_as_sha', targets: ['p1'], asSubType: 'sha' });
+    await fx.engine.run();
+    expect(fx.at(1).hpCurrent).toBe(fx.at(1).hpMax - 1); // 闪当杀命中
+  });
+
+  it('被杀时用杀当闪响应', async () => {
+    const fx = makeFixture({
+      characters: ['keqindong', 'cengdezhong', 'xiaocaicai', 'qiujinli'],
+      equipment: { 0: [card('-1马', { cardId: 'm2' })] },
+      hands: { 2: [card('杀', { cardId: 'sha_as_shan' })] },
+    });
+    fx.at(0).handCards.push(card('杀', { cardId: 's1' }));
+    playOnce(fx, 0, { type: 'play_card', cardId: 's1', targets: ['p2'] });
+    fx.input.add((req) => {
+      if (req.kind === 'respond_shan' && req.playerId === 'p2') {
+        return { type: 'respond', option: 'shan:sha_as_shan' };
+      }
+      return null;
+    });
+    await fx.engine.run();
+    expect(fx.at(2).hpCurrent).toBe(fx.at(2).hpMax); // 杀当闪成功，无伤
   });
 });
 

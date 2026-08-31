@@ -62,7 +62,9 @@ export type SkillPhase =
   | 'use_card' // 使用卡牌时
   | 'become_target' // 被指定为目标时
   | 'judge_result' // 判定结果产生时
-  | 'death'; // 死亡时
+  | 'death' // 死亡时
+  | 'sha_target' // 出杀指定目标后（攻击者技能）
+  | 'counter_card'; // 回合外他人出牌时（反制）
 
 /** 延时锦囊子类型集合 */
 export const DELAYED_CARD_SUB_TYPES: ReadonlySet<JinangCardSubType> = new Set(['le', 'bingliang', 'shandian']);

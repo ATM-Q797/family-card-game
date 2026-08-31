@@ -6,8 +6,9 @@
  */
 import { isRedSuit } from '../../data/Enums';
 import type { IPlayer } from '../../data/Interfaces';
+import { ccwOrder } from '../state';
 import { DECLINE_OPTION } from '../prompts';
-import type { SkillContext, SkillDefinition } from './SkillManager';
+import { playerHasSkill, type SkillContext, type SkillDefinition } from './SkillManager';
 
 function skillOf(player: IPlayer, skillId: string) {
   return player.character?.skills.find((s) => s.skillId === skillId);
@@ -382,13 +383,437 @@ const cengdezhongS2: SkillDefinition = {
   },
 };
 
+// ─────────────────────────── 批次 3：复杂交互技能 ───────────────────────────
+
+/** 可钦董_s1 理解能力0分（被动·被锦囊指定）：判定红桃则无视该锦囊效果 */
+const keqindongS1: SkillDefinition = {
+  skillId: 'keqindong_s1',
+  name: '理解能力0分',
+  triggerType: 'passive',
+  phases: ['become_target'],
+  canTrigger: (ctx) => ctx.card?.cardType === 'jinang',
+  async execute(ctx) {
+    const host = ctx.host;
+    if (!host) return;
+    const judge = await host.judge(ctx.player.playerId, '理解能力0分');
+    if (isRedSuit(judge.suit)) {
+      ctx.cancelled = true;
+      host.announce(`${ctx.player.playerName} 的【理解能力0分】判定红桃，无视该锦囊效果`);
+    }
+  },
+};
+
+/** Ceng德忠_s1 杠精本杠（主动·回合外他人出牌）：打出相同牌使该牌无效 */
+const cengdezhongS1: SkillDefinition = {
+  skillId: 'cengdezhong_s1',
+  name: '杠精本杠',
+  triggerType: 'active',
+  phases: ['counter_card'],
+  canTrigger: (ctx) => {
+    if (!ctx.card || ctx.card.cardType === 'equipment') return false; // 装备不反制
+    if (ctx.host?.state.currentPlayerId === ctx.player.playerId) return false; // 仅回合外
+    return ctx.player.handCards.some((c) => c.name === ctx.card!.name);
+  },
+  async execute(ctx) {
+    const host = ctx.host;
+    if (!host || !ctx.card) return;
+    const same = ctx.player.handCards.find((c) => c.name === ctx.card!.name);
+    if (!same) return;
+    const pick = await host.request({
+      requestId: `skill_${ctx.player.playerId}_${Date.now()}`,
+      playerId: ctx.player.playerId,
+      kind: 'skill_choice',
+      text: `【杠精本杠】打出【${same.name}】使 ${ctx.card.name} 无效？`,
+      options: [
+        { id: 'use', text: `打出【${same.name}】` },
+        DECLINE_OPTION,
+      ],
+      deadlineMs: 20_000,
+      onTimeout: 'decline',
+    });
+    if (pick.type === 'respond' && pick.option === 'use') {
+      host.discardCards(ctx.player.playerId, [same.cardId]);
+      ctx.cancelled = true;
+      host.announce(`${ctx.player.playerName} 打出【${same.name}】，使【${ctx.card.name}】无效（杠精本杠）`);
+    }
+  },
+};
+
+/** 晓婷_s2 我家JW会帮我（被动·回合结束）：展示牌堆顶一张，若为锦囊则打出 */
+const xiaotingS2: SkillDefinition = {
+  skillId: 'xiaoting_s2',
+  name: '我家JW会帮我',
+  triggerType: 'passive',
+  phases: ['end'],
+  canTrigger: (ctx) => ctx.phase === 'end',
+  async execute(ctx) {
+    const host = ctx.host;
+    const p = ctx.player;
+    if (!host) return;
+    const c = host.revealTopCard();
+    if (!c) return;
+    host.announce(`${p.playerName} 的【我家JW会帮我】展示牌堆顶【${c.name}】`);
+    if (c.cardType !== 'jinang') {
+      host.moveCardToDiscard(c);
+      return;
+    }
+    // 加入手牌并打出
+    c.location = 'hand';
+    c.ownerPlayerId = p.playerId;
+    p.handCards.push(c);
+    const alive = host.state.players.filter((x) => x.alive);
+    const autoTarget: string[] = ['nanman', 'wanjian', 'taoyuan', 'wugu', 'wuzhong', 'tao'];
+    if (autoTarget.some((t) => t === c.subType)) {
+      await host.useCard(p.playerId, c.cardId, []);
+    } else if (alive.length > 0) {
+      const pick = await host.request({
+        requestId: `skill_${p.playerId}_${Date.now()}`,
+        playerId: p.playerId,
+        kind: 'choose_player',
+        text: `【我家JW会帮我】选择【${c.name}】的目标`,
+        playerChoices: alive.map((x) => x.playerId),
+        deadlineMs: 20_000,
+        onTimeout: 'decline',
+      });
+      if (pick.type === 'choose_player') {
+        await host.useCard(p.playerId, c.cardId, [pick.playerId]);
+      } else {
+        host.moveCardToDiscard(c);
+      }
+    } else {
+      host.moveCardToDiscard(c);
+    }
+  },
+};
+
+/** 梅梅_s1 共产主义战士（主动·摸牌阶段）：不摸牌，改抽 3 名玩家各 1 张手牌，然后弃 1 张 */
+const meimeiS1: SkillDefinition = {
+  skillId: 'meimei_s1',
+  name: '共产主义战士',
+  triggerType: 'active',
+  phases: ['draw'],
+  canTrigger: (ctx) =>
+    ctx.phase === 'draw' &&
+    notUsedThisTurn(ctx.player, 'meimei_s1') &&
+    ctx.host!.state.players.filter((x) => x.alive && x.playerId !== ctx.player.playerId && x.handCards.length > 0).length >= 3,
+  async execute(ctx) {
+    const host = ctx.host;
+    const p = ctx.player;
+    if (!host) return;
+    markUsed(p, 'meimei_s1');
+    p.skipDrawPhase = true;
+    host.announce(`${p.playerName} 发动【共产主义战士】，不摸牌，改抽他人手牌`);
+    const options = host.state.players.filter(
+      (x) => x.alive && x.playerId !== p.playerId && x.handCards.length > 0,
+    );
+    const taken: string[] = [];
+    for (let i = 0; i < 3 && options.length > 0; i++) {
+      const pick = await host.request({
+        requestId: `skill_${p.playerId}_${Date.now()}_${i}`,
+        playerId: p.playerId,
+        kind: 'choose_player',
+        text: `【共产主义战士】选择第 ${i + 1} 名玩家抽取手牌（剩余 ${options.length} 可选）`,
+        playerChoices: options.map((x) => x.playerId),
+        deadlineMs: 20_000,
+        onTimeout: 'decline',
+      });
+      if (pick.type !== 'choose_player') break;
+      const src = host.state.players.find(
+        (x) => x.playerId === pick.playerId && x.alive && x.handCards.length > 0,
+      );
+      if (!src) continue;
+      const card = host.pickRandom(src.handCards);
+      if (card) {
+        src.handCards.splice(src.handCards.indexOf(card), 1);
+        card.location = 'hand';
+        card.ownerPlayerId = p.playerId;
+        p.handCards.push(card);
+        taken.push(card.cardId);
+        host.announce(`${p.playerName} 抽取了 ${src.playerName} 的 1 张手牌`);
+      }
+      options.splice(options.indexOf(src), 1);
+    }
+    if (taken.length === 0) return;
+    // 弃 1 张（刘氏家族：可钦董在场时可选择给他）
+    const keqindong = host.state.players.find((x) => x.alive && x.character?.characterId === 'keqindong');
+    const giveAway = keqindong && playerHasSkill(p, 'meimei_s3');
+    const pickCard = await host.request({
+      requestId: `skill_${p.playerId}_${Date.now()}_discard`,
+      playerId: p.playerId,
+      kind: 'choose_cards',
+      text: giveAway ? `【共产主义战士】选择弃置 1 张牌，或交给 ${keqindong.playerName}（刘氏家族）` : `【共产主义战士】选择弃置 1 张牌`,
+      cardChoices: taken,
+      deadlineMs: 20_000,
+      onTimeout: 'decline',
+    });
+    if (pickCard.type !== 'choose_cards' || !pickCard.cardIds[0]) return;
+    const cid = pickCard.cardIds[0];
+    const card = p.handCards.find((c) => c.cardId === cid);
+    if (!card) return;
+    if (giveAway) {
+      const givePick = await host.request({
+        requestId: `skill_${p.playerId}_${Date.now()}_give`,
+        playerId: p.playerId,
+        kind: 'skill_choice',
+        text: `将【${card.name}】交给 ${keqindong.playerName}（刘氏家族）还是弃置？`,
+        options: [
+          { id: 'give', text: `交给 ${keqindong.playerName}` },
+          { id: 'discard', text: '弃置' },
+        ],
+        deadlineMs: 20_000,
+        onTimeout: 'decline',
+      });
+      if (givePick.type === 'respond' && givePick.option === 'give') {
+        p.handCards.splice(p.handCards.indexOf(card), 1);
+        card.location = 'hand';
+        card.ownerPlayerId = keqindong.playerId;
+        keqindong.handCards.push(card);
+        host.announce(`${p.playerName} 将【${card.name}】交给 ${keqindong.playerName}（刘氏家族）`);
+        return;
+      }
+    }
+    host.discardCards(p.playerId, [cid]);
+    host.announce(`${p.playerName} 弃置了 1 张牌`);
+  },
+};
+
+/** 梅梅_s2 新闻学大佬（主动·出牌阶段）：手牌不展示当任意牌使用，其他角色可质疑 */
+const meimeiS2: SkillDefinition = {
+  skillId: 'meimei_s2',
+  name: '新闻学大佬',
+  triggerType: 'active',
+  phases: ['play'],
+  canTrigger: (ctx) => ctx.phase === 'play' && ctx.player.handCards.length > 0,
+  async execute(ctx) {
+    const host = ctx.host;
+    const p = ctx.player;
+    if (!host) return;
+    const pick = await host.request({
+      requestId: `skill_${p.playerId}_${Date.now()}`,
+      playerId: p.playerId,
+      kind: 'choose_cards',
+      text: '【新闻学大佬】选择一张手牌，不展示当任意牌使用',
+      cardChoices: p.handCards.map((c) => c.cardId),
+      deadlineMs: 20_000,
+      onTimeout: 'decline',
+    });
+    if (pick.type !== 'choose_cards' || !pick.cardIds[0]) return;
+    const card = p.handCards.find((c) => c.cardId === pick.cardIds[0]);
+    if (!card) return;
+    // 声明为任意牌
+    const DECLARATIONS = [
+      ['sha', '杀', 'basic'],
+      ['shan', '闪', 'basic'],
+      ['tao', '桃', 'basic'],
+      ['nanman', '南蛮入侵', 'jinang'],
+      ['wanjian', '万箭齐发', 'jinang'],
+      ['wuzhong', '无中生有', 'jinang'],
+      ['shunshou', '顺手牵羊', 'jinang'],
+      ['guochai', '过河拆桥', 'jinang'],
+      ['juedou', '决斗', 'jinang'],
+      ['taoyuan', '桃园结义', 'jinang'],
+      ['wugu', '五谷丰登', 'jinang'],
+      ['le', '乐不思蜀', 'jinang'],
+      ['bingliang', '兵粮寸断', 'jinang'],
+      ['shandian', '闪电', 'jinang'],
+    ] as const;
+    const declPick = await host.request({
+      requestId: `skill_${p.playerId}_${Date.now()}_2`,
+      playerId: p.playerId,
+      kind: 'skill_choice',
+      text: `【新闻学大佬】声明【${card.name}】为哪张牌？`,
+      options: [
+        ...DECLARATIONS.map(([id, name]) => ({ id, text: name })),
+        DECLINE_OPTION,
+      ],
+      deadlineMs: 20_000,
+      onTimeout: 'decline',
+    });
+    if (declPick.type !== 'respond' || !DECLARATIONS.some(([id]) => id === declPick.option)) return;
+    const declared = declPick.option as string;
+    // 质疑环节（逆时针，除梅梅外每人可质疑）
+    let challenger: IPlayer | null = null;
+    for (const t of ccwOrder(host.state, p.playerId)) {
+      if (t.playerId === p.playerId || !t.alive) continue;
+      const c2 = await host.request({
+        requestId: `skill_${p.playerId}_${Date.now()}_3_${t.playerId}`,
+        playerId: t.playerId,
+        kind: 'skill_choice',
+        text: `${p.playerName} 声称【${card.name}】是【${DECLARATIONS.find(([id]) => id === declared)?.[1]}】，是否质疑？`,
+        options: [
+          { id: 'challenge', text: '质疑' },
+          { id: 'decline', text: '不质疑' },
+        ],
+        deadlineMs: 20_000,
+        onTimeout: 'decline',
+      });
+      if (c2.type === 'respond' && c2.option === 'challenge') {
+        challenger = t;
+        break;
+      }
+    }
+    if (challenger) {
+      const truthful = card.subType === declared;
+      if (truthful) {
+        host.announce(`${challenger.playerName} 质疑失败（${p.playerName} 说的是真的），扣 1 点体力`);
+        await host.dealDamage(p.playerId, challenger.playerId, 1, { isBasic: true });
+      } else {
+        host.announce(`${challenger.playerName} 质疑成功，摸 2 张牌；【${card.name}】作废`);
+        await host.drawCards(challenger.playerId, 2);
+        p.handCards.splice(p.handCards.indexOf(card), 1);
+        host.moveCardToDiscard(card);
+      }
+      return;
+    }
+    // 无人质疑：视为打出该效果牌，且无法被无懈
+    host.announce(`${p.playerName} 的【新闻学大佬】无人质疑，视为打出【${DECLARATIONS.find(([id]) => id === declared)?.[1]}】`);
+    // 单目标牌需要选目标
+    const singleTarget: string[] = ['sha', 'shunshou', 'guochai', 'juedou', 'le', 'bingliang', 'shandian'];
+    let targets: string[] = [];
+    if (singleTarget.includes(declared)) {
+      const alive = host.state.players.filter((x) => x.alive && x.playerId !== p.playerId);
+      if (alive.length === 0) return;
+      const tPick = await host.request({
+        requestId: `skill_${p.playerId}_${Date.now()}_t`,
+        playerId: p.playerId,
+        kind: 'choose_player',
+        text: `选择【${DECLARATIONS.find(([id]) => id === declared)?.[1]}】的目标`,
+        playerChoices: alive.map((x) => x.playerId),
+        deadlineMs: 20_000,
+        onTimeout: 'decline',
+      });
+      if (tPick.type !== 'choose_player') return;
+      targets = [tPick.playerId];
+    }
+    // 把牌的类型临时改为声明的子类型（useCard 按 cardType/subType 解析）
+    const realSubType = card.subType;
+    const realCardType = card.cardType;
+    const declaredEntry = DECLARATIONS.find(([id]) => id === declared);
+    (card as { subType: string }).subType = declared;
+    (card as { cardType: string }).cardType = declaredEntry?.[2] ?? realCardType;
+    try {
+      await host.useCard(p.playerId, card.cardId, targets, { skipWuxie: true });
+    } finally {
+      (card as { subType: string }).subType = realSubType;
+      (card as { cardType: string }).cardType = realCardType;
+    }
+  },
+};
+
+/** 阿花_s1 发癫（主动·出牌阶段）：弃 1 牌，与 2 名角色依次判定猜颜色，先猜错者扣 1 血 */
+const ahuaS1: SkillDefinition = {
+  skillId: 'ahua_s1',
+  name: '发癫',
+  triggerType: 'active',
+  phases: ['play'],
+  canTrigger: (ctx) =>
+    ctx.phase === 'play' &&
+    ctx.player.handCards.length > 0 &&
+    ctx.host!.state.players.filter((x) => x.alive && x.playerId !== ctx.player.playerId).length >= 2,
+  async execute(ctx) {
+    const host = ctx.host;
+    const p = ctx.player;
+    if (!host) return;
+    const pickCard = await host.request({
+      requestId: `skill_${p.playerId}_${Date.now()}`,
+      playerId: p.playerId,
+      kind: 'choose_cards',
+      text: '【发癫】弃置 1 张手牌',
+      cardChoices: p.handCards.map((c) => c.cardId),
+      deadlineMs: 20_000,
+      onTimeout: 'decline',
+    });
+    if (pickCard.type !== 'choose_cards' || !pickCard.cardIds[0]) return;
+    host.discardCards(p.playerId, [pickCard.cardIds[0]]);
+    const others = host.state.players.filter((x) => x.alive && x.playerId !== p.playerId);
+    const picks: string[] = [];
+    for (let i = 0; i < 2; i++) {
+      const pick = await host.request({
+        requestId: `skill_${p.playerId}_${Date.now()}_p${i}`,
+        playerId: p.playerId,
+        kind: 'choose_player',
+        text: `【发癫】选择参与猜颜色的第 ${i + 1} 名角色`,
+        playerChoices: others.filter((x) => !picks.includes(x.playerId)).map((x) => x.playerId),
+        deadlineMs: 20_000,
+        onTimeout: 'decline',
+      });
+      if (pick.type === 'choose_player') picks.push(pick.playerId);
+      if (picks.length < i + 1) break;
+    }
+    if (picks.length < 2) return;
+    const guessers: IPlayer[] = [p, ...picks.map((id) => host.state.players.find((x) => x.playerId === id)!).filter(Boolean)];
+    const COLOR_OPTIONS = [
+      { id: 'red', text: '猜红色' },
+      { id: 'black', text: '猜黑色' },
+    ];
+    for (const g of guessers) {
+      if (!g.alive) continue;
+      const guess = await host.request({
+        requestId: `skill_${p.playerId}_${Date.now()}_g_${g.playerId}`,
+        playerId: g.playerId,
+        kind: 'skill_choice',
+        text: `【发癫】${g.playerName} 猜下一张判定牌的颜色`,
+        options: COLOR_OPTIONS,
+        deadlineMs: 20_000,
+        onTimeout: 'decline',
+      });
+      if (guess.type !== 'respond' || (guess.option !== 'red' && guess.option !== 'black')) continue;
+      const judge = await host.judge(g.playerId, '发癫');
+      const isRed = isRedSuit(judge.suit);
+      const guessedRed = guess.option === 'red';
+      if (isRed === guessedRed) {
+        host.announce(`${g.playerName} 猜对了（${judge.suit}）`);
+        continue;
+      }
+      host.announce(`${g.playerName} 猜错了（实际是 ${judge.suit}），扣 1 点体力（发癫）`);
+      await host.dealDamage(p.playerId, g.playerId, 1, { isBasic: true, isNormalAttack: true });
+      return; // 先猜错者扣血，流程结束
+    }
+  },
+};
+
+/** 阿花_s2 男人只有挂在墙上才会老实（主动·出杀指定男性后）：目标选择 你摸1 或 他弃1 */
+const ahuaS2: SkillDefinition = {
+  skillId: 'ahua_s2',
+  name: '男人只有挂在墙上才会老实',
+  triggerType: 'active',
+  phases: ['sha_target'],
+  canTrigger: (ctx) => {
+    const target = ctx.host?.state.players.find((p) => p.playerId === ctx.targetId);
+    return target?.character?.gender === 'male' && target.alive;
+  },
+  async execute(ctx) {
+    const host = ctx.host;
+    if (!host) return;
+    const target = host.state.players.find((p) => p.playerId === ctx.targetId);
+    if (!target?.alive) return;
+    const pick = await host.request({
+      requestId: `skill_${ctx.player.playerId}_${Date.now()}`,
+      playerId: target.playerId,
+      kind: 'skill_choice',
+      text: `${ctx.player.playerName} 对你发动【男人只有挂在墙上才会老实】`,
+      options: [
+        { id: 'draw', text: '你摸 1 张牌' },
+        { id: 'discard', text: `${ctx.player.playerName} 弃 1 张牌` },
+      ],
+      deadlineMs: 20_000,
+      onTimeout: 'decline',
+    });
+    if (pick.type === 'respond' && pick.option === 'draw') {
+      await host.drawCards(target.playerId, 1);
+      host.announce(`${ctx.player.playerName} 的【男人只有挂在墙上才会老实】生效，${target.playerName} 选择摸 1 张牌`);
+    } else if (pick.type === 'respond' && pick.option === 'discard') {
+      const c = host.pickRandom(ctx.player.handCards);
+      if (c) {
+        host.discardCards(ctx.player.playerId, [c.cardId]);
+        host.announce(`${ctx.player.playerName} 的【男人只有挂在墙上才会老实】生效，弃置了 1 张牌`);
+      }
+    }
+  },
+};
+
 /**
- * TODO 剩余 10 个技能（批次 3）：
- *  可钦董_s1 理解能力0分（被技能牌指定判定）      Ceng德忠_s1 杠精本杠（相同牌反制）
- *  晓婷_s2 我家JW会帮我（回合末展示锦囊打出）      梅梅_s1 共产主义战士（改抽他人手牌）
- *  梅梅_s2 新闻学大佬（任意牌+质疑）             梅梅_s3 刘氏家族（弃牌可给可钦董）
- *  小彩彩_s1 真性情（杀闪互转）                 阿花_s1 发癫（猜颜色判定）
- *  阿花_s2 男人只有挂在墙上才会老实（打男性摸/弃） 曾大_s3 曾氏家族（限定技）
+ * TODO 剩余 0 个：真性情（小彩彩_s1）与 曾氏家族（曾大_s3）为引擎内联技能（交互点特殊，不走注册表）
  */
 export const SKILL_REGISTRY: ReadonlyMap<string, SkillDefinition> = new Map(
   [
@@ -404,5 +829,12 @@ export const SKILL_REGISTRY: ReadonlyMap<string, SkillDefinition> = new Map(
     zengdaS2,
     xiaocaicaiS2,
     cengdezhongS2,
+    keqindongS1,
+    cengdezhongS1,
+    xiaotingS2,
+    meimeiS1,
+    meimeiS2,
+    ahuaS1,
+    ahuaS2,
   ].map((s) => [s.skillId, s]),
 );

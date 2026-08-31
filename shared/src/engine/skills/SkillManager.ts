@@ -47,6 +47,10 @@ export interface EngineHost {
   moveCardToDiscard(card: ICard): void;
   /** 取一个随机元素（服务端注入 rng，可复现；技能内随机抽取用） */
   pickRandom<T>(arr: readonly T[]): T | undefined;
+  /** 展示牌堆顶一张牌（不移入手牌；牌堆耗尽自动洗入弃牌堆，两堆皆空返回 null） */
+  revealTopCard(): ICard | null;
+  /** 从手牌使用一张牌（技能/回合末机制调用；skipWuxie 表示本次锦囊不可被无懈可击） */
+  useCard(playerId: string, cardId: string, targets: string[], opts?: { skipWuxie?: boolean }): Promise<void>;
 }
 
 /** 技能触发上下文（host 由 SkillManager 注入） */
@@ -73,6 +77,8 @@ export interface SkillContext {
   /** 死亡相关 */
   victimId?: string;
   killerId?: string;
+  /** 可变标志：技能置 true 以取消当前效果（become_target / counter_card 钩子专用） */
+  cancelled?: boolean;
 }
 
 /** 技能定义 */
@@ -92,6 +98,8 @@ export type SkillHook =
   | 'phase_end'
   | 'use_card'
   | 'become_target'
+  | 'sha_target'
+  | 'counter_card'
   | 'damage_modify'
   | 'damaged'
   | 'dying'
@@ -129,6 +137,8 @@ export class SkillManager {
       phase_end: ['prepare', 'judge', 'draw', 'play', 'discard', 'end'],
       use_card: ['use_card'],
       become_target: ['become_target'],
+      sha_target: ['sha_target'],
+      counter_card: ['counter_card'],
       damage_modify: ['damage'],
       damaged: ['damaged'],
       dying: ['dying'],
@@ -145,9 +155,12 @@ export class SkillManager {
     host: EngineHost,
     player: IPlayer,
     definition: SkillDefinition,
-    ctx: Omit<SkillContext, 'player'>,
+    ctx: Omit<SkillContext, 'player' | 'host'>,
   ): Promise<void> {
-    const fullCtx: SkillContext = { player, ...ctx, host };
+    // 关键：复用同一 ctx 对象并注入 player/host —— 技能对 ctx 可变字段（cancelled/result）的修改必须被引擎读取到
+    const fullCtx = ctx as SkillContext;
+    fullCtx.player = player;
+    fullCtx.host = host;
     if (definition.triggerType === 'passive') {
       await definition.execute(fullCtx);
       return;
@@ -168,4 +181,9 @@ export class SkillManager {
       await definition.execute(fullCtx);
     }
   }
+}
+
+/** 玩家是否拥有某技能（引擎内联交互点用） */
+export function playerHasSkill(player: IPlayer, skillId: string): boolean {
+  return player.character?.skills.some((s) => s.skillId === skillId) ?? false;
 }
