@@ -51,6 +51,8 @@ export interface GameView {
   players: ViewPlayer[];
   /** 最近日志（尾部截取，供 UI 滚动展示） */
   recentLogs: string[];
+  /** 最近进入弃牌堆的牌（打出/弃置的牌，中央展示区用；最新在末尾） */
+  recentDiscards: { name: string; suit: string; number: number }[];
 }
 
 let viewSeq = 0;
@@ -111,5 +113,7 @@ export function getViewForPlayer(state: IGameState, viewOf: string, logTail = 30
     winnerDescription: state.winnerDescription,
     players,
     recentLogs: state.logs.slice(-logTail),
+    // 最近 6 张进弃牌堆的牌（打出/弃置展示）
+    recentDiscards: state.discardCards.slice(-6).map((c) => ({ name: c.name, suit: c.suit, number: c.number })),
   };
 }

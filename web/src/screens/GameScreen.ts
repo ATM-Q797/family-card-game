@@ -49,16 +49,26 @@ export function renderGame(root: HTMLElement): void {
       .hp span { width: 9px; height: 14px; border-radius: 2px; background: #d84a3a; }
       .hp span.empty { background: #33422f; }
       .pc-zone { margin-top: 6px; color: #9ab89a; font-size: 12px; line-height: 1.5; }
-      .center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #6a8a68; font-size: 13px; }
-      .deck-info { text-align: center; }
-      .deck-info .big { font-size: 42px; margin-bottom: 6px; }
+      .center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #6a8a68; font-size: 13px; min-width: 0; }
+      .deck-info { text-align: center; width: 100%; }
+      .deck-row { display: flex; align-items: center; justify-content: center; gap: 14px; }
+      .pile { color: #6a8a68; }
+      .pile-title { font-size: 12px; margin-bottom: 6px; }
+      .pile-cards { width: 58px; height: 78px; background: #26361f; border: 1px solid #3a4d36; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 26px; }
+      .table-cards { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; min-height: 80px; align-items: center; max-width: 100%; }
+      .table-hint { margin-top: 8px; color: #4a5c46; font-size: 12px; }
+      .mini-card { width: 46px; height: 64px; background: #f5f0e0; color: #222; border-radius: 6px; padding: 4px; box-sizing: border-box; position: relative; animation: dealIn .25s ease; }
+      .mini-card .num { font-size: 10px; font-weight: 700; }
+      .mini-card .name { font-size: 11px; font-weight: 700; text-align: center; margin-top: 12px; line-height: 1.15; }
+      .mini-card .suit { position: absolute; bottom: 3px; right: 5px; font-size: 12px; }
+      @keyframes dealIn { from { transform: scale(1.3) translateY(-10px); opacity: 0; } to { transform: none; opacity: 1; } }
       .logs { width: 260px; background: #1a2418; border-radius: 10px; padding: 10px 12px; overflow-y: auto; font-size: 12px; color: #9ab89a; line-height: 1.7; }
       .me { background: #26361f; border-top: 2px solid #4a7c3a; padding: 10px 14px; }
       .me-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; font-size: 13px; flex-wrap: wrap; }
       .skill-tags { display: flex; gap: 6px; }
-      .skill-tag { font-size: 12px; color: #a8d08d; background: #324631; border: 1px solid #4a7c3a; border-radius: 8px; padding: 2px 8px; cursor: help; }
-      .skill-detail { font-size: 12px; color: #c8e0b8; background: #2e3d26; border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; min-height: 0; display: none; }
-      .skill-detail.show { display: block; }
+      .skill-btn { font-size: 12px; color: #a8d08d; background: #324631; border: 1px solid #4a7c3a; border-radius: 8px; padding: 2px 8px; cursor: pointer; font-family: inherit; }
+      .skill-btn:hover { background: #3e5a3c; }
+      .skill-bar { font-size: 12px; color: #c8e0b8; background: #2e3d26; border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; min-height: 18px; line-height: 1.5; }
       .hand { display: flex; gap: 6px; flex-wrap: wrap; min-height: 78px; }
       .cardv { width: 58px; height: 78px; background: #f5f0e0; color: #222; border-radius: 8px; padding: 6px; box-sizing: border-box;
                cursor: pointer; position: relative; border: 2px solid transparent; user-select: none; }
@@ -86,9 +96,22 @@ export function renderGame(root: HTMLElement): void {
         </div>
         <div class="center">
           <div class="deck-info">
-            <div class="big">🀄</div>
-            <div>牌堆 ${view.deckCount} 张</div>
-            <div style="margin-top:10px;color:#4a5c46">（出牌动画/事件提示在日志区）</div>
+            <div class="deck-row">
+              <div class="pile">
+                <div class="pile-title">牌堆 ${view.deckCount}</div>
+                <div class="pile-cards">🀄</div>
+              </div>
+              <div class="table-cards" id="tableCards">
+                ${view.recentDiscards
+                  .map((c) => miniCard(c.name, c.suit, c.number))
+                  .join('')}
+              </div>
+              <div class="pile">
+                <div class="pile-title">弃牌 ${view.discardCount}</div>
+                <div class="pile-cards">🗑</div>
+              </div>
+            </div>
+            <div class="table-hint">最近打出的牌</div>
           </div>
         </div>
         <div class="logs" id="logs">${view.recentLogs.map((l) => escapeHtml(l)).join('<br/>')}</div>
@@ -106,12 +129,12 @@ export function renderGame(root: HTMLElement): void {
             ${(me.characterSkills ?? [])
               .map(
                 (s) =>
-                  `<span class="skill-tag" data-desc="${escapeHtml(s.description)}">【${escapeHtml(s.name)}】</span>`,
+                  `<button class="skill-btn" data-desc="${escapeHtml(s.description)}" data-skill-id="${escapeHtml(s.skillId)}">【${escapeHtml(s.name)}】</button>`,
               )
               .join('')}
           </div>
         </div>
-        <div class="skill-detail" id="skillDetail"></div>
+        <div class="skill-bar" id="skillBar">点技能名查看说明</div>
         <div class="hand" id="hand">
           ${(me.handCards ?? []).map((c) => cardHtml(c.cardId, c.name, c.suit, c.number)).join('')}
         </div>
@@ -121,18 +144,12 @@ export function renderGame(root: HTMLElement): void {
   `;
 
   root.querySelector('.logs')?.scrollTo({ top: 999999 });
-  // 技能标签：点击/悬停展开技能说明
-  const detail = root.querySelector('#skillDetail') as HTMLElement | null;
-  root.querySelectorAll('.skill-tag').forEach((el) => {
-    const show = () => {
-      if (!detail) return;
-      detail.textContent = (el as HTMLElement).dataset.desc ?? '';
-      detail.classList.add('show');
-    };
-    const hide = () => detail?.classList.remove('show');
-    el.addEventListener('mouseenter', show);
-    el.addEventListener('mouseleave', hide);
-    el.addEventListener('click', () => (detail?.classList.contains('show') ? hide() : show())); // 移动端点按
+  // 技能栏：点技能名在固定栏位显示说明（无悬停，避免跳动）
+  const skillBar = root.querySelector('#skillBar') as HTMLElement | null;
+  root.querySelectorAll('.skill-btn').forEach((el) => {
+    el.addEventListener('click', () => {
+      if (skillBar) skillBar.textContent = (el as HTMLElement).dataset.desc ?? '';
+    });
   });
   renderPrompt(root, prompt, view);
 }
@@ -190,6 +207,17 @@ function cardHtml(cardId: string, name: string, suit: string, number: number): s
   `;
 }
 
+/** 中央展示区的小牌面（最近打出/弃置） */
+function miniCard(name: string, suit: string, number: number): string {
+  return `
+    <div class="mini-card">
+      <span class="num" style="color:${suitColor(suit)}">${number}</span>
+      <div class="name">${escapeHtml(name)}</div>
+      <span class="suit" style="color:${suitColor(suit)}">${SUIT_SYMBOL[suit] ?? ''}</span>
+    </div>
+  `;
+}
+
 /** 提示条：倒计时 + 选项/出牌/选人交互 */
 function renderPrompt(root: HTMLElement, prompt: PromptPayload | null, view: GameView): void {
   const bar = root.querySelector('#promptbar') as HTMLElement;
@@ -212,8 +240,8 @@ function renderPrompt(root: HTMLElement, prompt: PromptPayload | null, view: Gam
         <span id="playHint" style="align-self:center;color:#9ab89a;font-size:13px"></span>
       </div>
     `;
-    // 需要目标的牌
-    const TARGETED = new Set(['sha', 'shunshou', 'guochai', 'juedou', 'le', 'bingliang']);
+    // 需要目标的牌（与服务端 validateJinang/杀校验一致）
+    const TARGETED = new Set(['sha', 'shunshou', 'guochai', 'juedou', 'le', 'bingliang', 'shandian']);
     let selectedCardId: string | null = null;
     let selectedTargetId: string | null = null;
     const btnPlay = bar.querySelector('#btnPlay') as HTMLButtonElement;
@@ -267,9 +295,12 @@ function renderPrompt(root: HTMLElement, prompt: PromptPayload | null, view: Gam
         cardId: selectedCardId,
         targets: needsTarget && selectedTargetId ? [selectedTargetId] : [],
       });
+      // 提交后立刻清理选择状态（出牌非法时服务端会广播原因到日志区）
       selectedCardId = null;
       selectedTargetId = null;
       hint.textContent = '';
+      root.querySelectorAll('.cardv').forEach((c) => c.classList.remove('selected'));
+      refresh();
     });
     bar.querySelector('#btnEndPlay')?.addEventListener('click', () => {
       client.submitAction(prompt.promptId, { type: 'end_play' });
