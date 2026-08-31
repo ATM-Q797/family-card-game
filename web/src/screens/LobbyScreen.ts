@@ -1,7 +1,7 @@
 /**
  * 大厅屏：输入昵称 → 建房 / 加入房间码 / 断线重连。
  */
-import { client, loadCredentials } from '../net/client';
+import { client, loadCredentials, loadLastRoom } from '../net/client';
 import { setState } from '../state';
 
 export function renderLobby(root: HTMLElement): void {
@@ -106,13 +106,13 @@ export function renderLobby(root: HTMLElement): void {
     }
   };
 
-  // 有历史会话 → 提供重连入口
+  // 有历史会话 → 提供重连入口（sessionStorage：仅本窗口自己的会话）
   if (creds) {
     const area = $('reconnectArea');
     area.innerHTML = `
       <div class="card">
         <h2>恢复对局</h2>
-        <div style="font-size:13px;color:#9ab89a;margin-bottom:10px">检测到房间 ${creds.roomCode} 的历史会话（${creds.nickname}）</div>
+        <div style="font-size:13px;color:#9ab89a;margin-bottom:10px">本窗口检测到房间 ${creds.roomCode} 的会话（${creds.nickname}）</div>
         <button id="btnReconnect">重连回房</button>
         <div class="err" id="errReconnect"></div>
       </div>
@@ -127,5 +127,15 @@ export function renderLobby(root: HTMLElement): void {
         area.querySelector('#errReconnect')!.textContent = String((e as Error).message);
       }
     });
+  }
+
+  // 多窗口联调：显示最近房间码，方便新窗口一键填入
+  const lastRoom = loadLastRoom();
+  if (lastRoom) {
+    ($('roomCode') as HTMLInputElement).value = lastRoom;
+    const hint = document.createElement('div');
+    hint.style.cssText = 'font-size:12px;color:#7ec850;margin-top:-8px;margin-bottom:10px';
+    hint.textContent = `检测到本机有房间 ${lastRoom}，已自动填入房间码`;
+    ($('roomCode') as HTMLInputElement).after(hint);
   }
 }

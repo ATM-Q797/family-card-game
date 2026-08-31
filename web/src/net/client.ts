@@ -26,10 +26,11 @@ export interface Credentials {
 }
 
 const STORAGE_KEY = 'jiarenpai_session';
+const LAST_ROOM_KEY = 'jiarenpai_last_room';
 
 export function loadCredentials(): Credentials | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = sessionStorage.getItem(STORAGE_KEY);
     return raw ? (JSON.parse(raw) as Credentials) : null;
   } catch {
     return null;
@@ -37,11 +38,27 @@ export function loadCredentials(): Credentials | null {
 }
 
 export function saveCredentials(c: Credentials): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(c));
+  // sessionStorage：每个浏览器窗口/标签页独立 —— 支持同一电脑多窗口各扮演一名玩家（P4 联调）
+  sessionStorage.setItem(STORAGE_KEY, JSON.stringify(c));
 }
 
 export function clearCredentials(): void {
-  localStorage.removeItem(STORAGE_KEY);
+  sessionStorage.removeItem(STORAGE_KEY);
+}
+
+/** 最近一次房间码（localStorage 跨窗口共享，供新窗口快速加入） */
+export function saveLastRoom(roomCode: string): void {
+  try {
+    localStorage.setItem(LAST_ROOM_KEY, roomCode);
+  } catch {}
+}
+
+export function loadLastRoom(): string | null {
+  try {
+    return localStorage.getItem(LAST_ROOM_KEY);
+  } catch {
+    return null;
+  }
 }
 
 /** 事件表（socket.io S→C） */
@@ -161,6 +178,7 @@ export class GameClient {
     if (r.error) throw new Error(r.error);
     this.creds = { roomCode: r.roomCode, playerId: r.playerId, token: r.token, nickname };
     saveCredentials(this.creds);
+    saveLastRoom(r.roomCode);
     return this.creds;
   }
 
@@ -173,6 +191,7 @@ export class GameClient {
     if (r.error) throw new Error(r.error);
     this.creds = { roomCode, playerId: r.playerId, token: r.token, nickname };
     saveCredentials(this.creds);
+    saveLastRoom(roomCode);
     return this.creds;
   }
 
