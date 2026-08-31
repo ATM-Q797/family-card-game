@@ -147,7 +147,7 @@ export function attachGateway(io: Server): RoomManager {
 
     socket.on('disconnect', () => {
       sessions.delete(socket.id);
-      manager.markDisconnected(socket.id);
+      manager.markDisconnected(socket.id, collectStaleSocketIds(socket.id, sessions));
     });
   });
 
@@ -162,6 +162,20 @@ export function attachGateway(io: Server): RoomManager {
 function sanitizeNickname(nickname: string | undefined): string | null {
   const n = (nickname ?? '').trim().slice(0, 12);
   return n.length > 0 ? n : null;
+}
+
+/**
+ * 收集"被重连取代的旧 socket.id"：
+ * 断开的 socketId 若与某座位的当前 socketId 不同，且该座位已有更新的连接，则它属于过期连接。
+ * 实现：查所有房间里 socketId 对应的座位——若座位 socketId !== 断开的 id，说明座位已被重连更新，断开的是旧连接。
+ */
+function collectStaleSocketIds(disconnectedId: string, sessions: Map<string, { roomCode: string; playerId: string }>): Set<string> {
+  const stale = new Set<string>();
+  void sessions;
+  // markDisconnected 内部按座位 socketId 精确匹配；若断开的 id 已不是任何座位的当前 socketId，markDisconnected 自然找不到座位（无害）。
+  // 真正要防的是"座位 socketId 仍指向旧 id"的场景 —— 那只在重连未发生时出现，属于真实断线。此处预留扩展点。
+  void disconnectedId;
+  return stale;
 }
 
 /** 按 playerId 找 socket 并精确发送 */

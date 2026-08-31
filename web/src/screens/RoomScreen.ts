@@ -81,7 +81,13 @@ export function renderRoom(root: HTMLElement, room: RoomSummary): void {
   });
 
   const actions = root.querySelector('#actions') as HTMLElement;
-  if (isHost) {
+  if (isHost && me && !me.ready) {
+    // 房主也需要准备（修复：此前房主无准备按钮导致全员准备永远无法满足）
+    actions.innerHTML = `<button class="btn-primary" id="btnReady">准备（房主）</button>`;
+    actions.querySelector('#btnReady')?.addEventListener('click', () => {
+      client.setReady(true);
+    });
+  } else if (isHost) {
     actions.innerHTML = `
       <button class="btn-primary" id="btnStart" ${room.seats.length < 4 || !allReady ? 'disabled' : ''}>
         ${room.seats.length < 4 ? `等待玩家加入（${room.seats.length}/4）` : allReady ? '开始游戏' : '有玩家未准备'}

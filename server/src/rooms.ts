@@ -158,8 +158,9 @@ export class RoomManager {
     return { room, seat };
   }
 
-  /** 断线：标记托管，5 分钟宽限 */
-  markDisconnected(socketId: string): void {
+  /** 断线：标记托管，5 分钟宽限。staleSocketIds：已知被重连取代的旧 socket.id（避免误标离线） */
+  markDisconnected(socketId: string, staleSocketIds: Set<string> = new Set()): void {
+    if (staleSocketIds.has(socketId)) return; // 该 socket 已被重连的新连接取代
     for (const room of this.rooms.values()) {
       const seat = room.seats.find((s) => s.socketId === socketId);
       if (!seat) continue;

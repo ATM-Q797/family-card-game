@@ -89,8 +89,26 @@ export class GameClient {
     return new Promise((resolve, reject) => {
       this.socket = io(SERVER_URL, { transports: ['websocket'] });
       const s = this.socket;
-      s.on('connect', () => {
+      let firstConnect = true;
+      s.on('connect', async () => {
         this.connected = true;
+        if (!firstConnect && this.creds) {
+          // 断线自动重连（socket.io 重连是新 socket.id）：重新绑定座位并恢复挂起提示
+          try {
+            const r = await this.request<{ room: RoomSummary; view: GameView | null; error?: string }>('reconnect', {
+              roomCode: this.creds.roomCode,
+              token: this.creds.token,
+            });
+            if (!r.error) {
+              if (r.view && r.view.seq > this.lastViewSeq) this.lastViewSeq = r.view.seq;
+              this.emitLocal('roomUpdate', r.room);
+              if (r.view) this.emitLocal('view', r.view);
+            }
+          } catch {
+            // 重连绑定失败不阻塞：玩家仍可用 lobby 的"重连回房"
+          }
+        }
+        firstConnect = false;
         resolve();
       });
       s.on('connect_error', (err: Error) => {
