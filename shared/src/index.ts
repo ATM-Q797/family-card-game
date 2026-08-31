@@ -11,5 +11,6 @@ export * from './engine/prompts';
 export * from './engine/state';
 export * from './engine/scriptedInput';
 export * from './engine/GameEngine';
+export * from './engine/view';
 export * from './engine/skills/SkillManager';
 export * from './engine/skills/registry';

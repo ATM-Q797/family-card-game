@@ -1,0 +1,379 @@
+/**
+ * 房间管理 —— 权威服务端的核心状态机。
+ *
+ * 生命周期（设计文档 §4.3）：
+ * createRoom → join(4-10人) → ready → start → 身份分配 → 角色三选一(60s超时)
+ * → 发4张初始手牌 → 引擎.run() → 胜利 → gameEnd → rematch（房主发起全员确认）
+ *
+ * 状态全部存内存（v1 可接受）；断线：座位保留5分钟，托管（自动放弃）。
+ */
+import {
+  GameEngine,
+  createInitialGameState,
+  createShuffledIdentityPool,
+  getViewForPlayer,
+  mulberry32,
+  type ActionRequest,
+  type IGameConfig,
+  type IGameState,
+  type PlayerAction,
+  type Rng,
+} from '@jiarenpai/shared';
+import { generateId, generateRoomCode } from '@jiarenpai/shared';
+import { SocketInputProvider, type PromptEmitter } from './SocketInputProvider.js';
+
+/** 房间内一个座位 */
+export interface Seat {
+  playerId: string;
+  token: string;
+  nickname: string;
+  socketId: string | null;
+  ready: boolean;
+  connected: boolean;
+  /** 断线时间（毫秒时间戳，用于 5 分钟踢出）；在线为 null */
+  disconnectedAt: number | null;
+}
+
+export type RoomPhase = 'lobby' | 'starting' | 'playing' | 'ended';
+
+/** 房主发起 rematch 的时间（全员确认窗口） */
+const RECONNECT_GRACE_MS = 5 * 60 * 1000;
+const CHARACTER_SELECT_TIMEOUT_MS = 60_000;
+
+export interface Room {
+  roomCode: string;
+  maxPlayers: number;
+  phase: RoomPhase;
+  hostPlayerId: string | null;
+  seats: Seat[];
+  config: IGameConfig;
+  /** 引擎相关（playing 阶段） */
+  state: IGameState | null;
+  engine: GameEngine | null;
+  input: SocketInputProvider | null;
+  rng: Rng | null;
+  /** rematch：房主发起后等待确认的玩家集合 */
+  rematchRequestedBy: string | null;
+  rematchConfirmed: Set<string>;
+}
+
+/** 网关需要宿主实现的回调（把房间事件推给客户端） */
+export interface RoomHost extends PromptEmitter {
+  /** 向房间全体广播 */
+  broadcastRoom(roomCode: string, event: string, payload: unknown): void;
+  /** 向房间全体广播 gameEvent（日志等） */
+  broadcastGameEvent(roomCode: string, payload: unknown): void;
+  /** 向指定玩家发消息 */
+  sendTo(roomCode: string, playerId: string, event: string, payload: unknown): void;
+}
+
+export class RoomManager {
+  private readonly rooms = new Map<string, Room>();
+
+  constructor(private readonly host: RoomHost) {}
+
+  getRoom(roomCode: string): Room | undefined {
+    return this.rooms.get(roomCode);
+  }
+
+  /** 找到玩家所在房间 */
+  findRoomOf(playerId: string): Room | undefined {
+    for (const room of this.rooms.values()) {
+      if (room.seats.some((s) => s.playerId === playerId)) return room;
+    }
+    return undefined;
+  }
+
+  /** 建房 */
+  createRoom(nickname: string, maxPlayers: number): { room: Room; playerId: string; token: string } {
+    let roomCode = generateRoomCode();
+    while (this.rooms.has(roomCode)) roomCode = generateRoomCode(); // 撞码重生成
+    const playerId = generateId('p_');
+    const token = generateId('t_');
+    const room: Room = {
+      roomCode,
+      maxPlayers: Math.min(10, Math.max(4, maxPlayers)), // 决策 #8：4-10 人
+      phase: 'lobby',
+      hostPlayerId: playerId,
+      seats: [
+        {
+          playerId,
+          token,
+          nickname,
+          socketId: null,
+          ready: false,
+          connected: false,
+          disconnectedAt: null,
+        },
+      ],
+      config: {
+        playerCount: 4,
+        responseTimeoutMs: 20_000,
+        playPhaseTimeoutMs: null,
+      },
+      state: null,
+      engine: null,
+      input: null,
+      rng: null,
+      rematchRequestedBy: null,
+      rematchConfirmed: new Set(),
+    };
+    this.rooms.set(roomCode, room);
+    return { room, playerId, token };
+  }
+
+  /** 加入房间 */
+  joinRoom(roomCode: string, nickname: string): { room: Room; playerId: string; token: string } | { error: string } {
+    const room = this.rooms.get(roomCode.toUpperCase());
+    if (!room) return { error: '房间不存在' };
+    if (room.phase !== 'lobby') return { error: '对局已开始，无法加入' };
+    if (room.seats.length >= room.maxPlayers) return { error: '房间已满' };
+    const playerId = generateId('p_');
+    const token = generateId('t_');
+    room.seats.push({
+      playerId,
+      token,
+      nickname,
+      socketId: null,
+      ready: false,
+      connected: false,
+      disconnectedAt: null,
+    });
+    room.config.playerCount = room.seats.length;
+    this.host.broadcastRoom(room.roomCode, 'roomUpdate', this.roomSummary(room));
+    return { room, playerId, token };
+  }
+
+  /** 重连（凭 token 恢复座位） */
+  reconnect(roomCode: string, token: string, socketId: string): { room: Room; seat: Seat } | { error: string } {
+    const room = this.rooms.get(roomCode.toUpperCase());
+    if (!room) return { error: '房间不存在' };
+    const seat = room.seats.find((s) => s.token === token);
+    if (!seat) return { error: '令牌无效' };
+    seat.socketId = socketId;
+    seat.connected = true;
+    seat.disconnectedAt = null;
+    if (room.input) room.input.setAI(seat.playerId, false); // 恢复真人操作
+    this.host.broadcastRoom(room.roomCode, 'roomUpdate', this.roomSummary(room));
+    return { room, seat };
+  }
+
+  /** 断线：标记托管，5 分钟宽限 */
+  markDisconnected(socketId: string): void {
+    for (const room of this.rooms.values()) {
+      const seat = room.seats.find((s) => s.socketId === socketId);
+      if (!seat) continue;
+      seat.connected = false;
+      seat.disconnectedAt = Date.now();
+      if (room.phase === 'playing' && room.input) {
+        // 断线托管（自动放弃）：挂起提示立即默认行为，之后所有提示自动放弃
+        room.input.setAI(seat.playerId, true);
+        room.input.cancelAllOf(seat.playerId);
+        this.host.broadcastGameEvent(room.roomCode, {
+          type: 'ai_mode',
+          data: { playerId: seat.playerId, isAI: true },
+        });
+      }
+      this.host.broadcastRoom(room.roomCode, 'roomUpdate', this.roomSummary(room));
+    }
+  }
+
+  /** 周期清理：断线超 5 分钟的座位在对局中保持托管至结束；lobby 阶段直接移除 */
+  sweepDisconnected(): void {
+    const now = Date.now();
+    for (const [code, room] of this.rooms) {
+      if (room.phase === 'lobby') {
+        const before = room.seats.length;
+        room.seats = room.seats.filter((s) => s.connected || s.disconnectedAt === null || now - (s.disconnectedAt ?? 0) < RECONNECT_GRACE_MS);
+        if (room.seats.length !== before) {
+          if (room.hostPlayerId && !room.seats.some((s) => s.playerId === room.hostPlayerId)) {
+            room.hostPlayerId = room.seats[0]?.playerId ?? null; // 房主转移
+          }
+          this.host.broadcastRoom(code, 'roomUpdate', this.roomSummary(room));
+        }
+      }
+      // playing 阶段座位保留至对局结束（对局按托管继续）
+      if (room.phase === 'ended' && room.seats.every((s) => !s.connected)) {
+        this.rooms.delete(code); // 全员离开后清理
+      }
+    }
+  }
+
+  /** 准备/取消准备 */
+  setReady(roomCode: string, playerId: string, ready: boolean): { error?: string } {
+    const room = this.rooms.get(roomCode);
+    if (!room || room.phase !== 'lobby') return { error: '房间不在准备阶段' };
+    const seat = room.seats.find((s) => s.playerId === playerId);
+    if (!seat) return { error: '你不在该房间' };
+    seat.ready = ready;
+    this.host.broadcastRoom(roomCode, 'roomUpdate', this.roomSummary(room));
+    return {};
+  }
+
+  /** 房主开局 */
+  startGame(
+    roomCode: string,
+    playerId: string,
+    config?: Partial<IGameConfig>,
+  ): Promise<{ error?: string }> {
+    const room = this.rooms.get(roomCode);
+    if (!room) return Promise.resolve({ error: '房间不存在' });
+    if (room.hostPlayerId !== playerId) return Promise.resolve({ error: '只有房主能开局' });
+    if (room.seats.length < 4) return Promise.resolve({ error: '人数不足 4 人（决策 #8：4-10 人开局）' });
+    if (room.phase !== 'lobby') return Promise.resolve({ error: '对局已开始' });
+    room.config = {
+      playerCount: room.seats.length,
+      responseTimeoutMs: config?.responseTimeoutMs ?? room.config.responseTimeoutMs,
+      playPhaseTimeoutMs: config?.playPhaseTimeoutMs ?? room.config.playPhaseTimeoutMs,
+      // maxTurns 未显式指定时继承旧值（rematch 重开新局沿用第一局配置）
+      ...(config?.maxTurns != null
+        ? { maxTurns: config.maxTurns }
+        : room.config.maxTurns != null
+          ? { maxTurns: room.config.maxTurns }
+          : {}),
+    };
+    room.phase = 'starting';
+    // 对局在后台跑（不阻塞 ack）；错误广播给房间并记录日志
+    void this.runGame(room).catch((e: unknown) => {
+      console.error(`[房间 ${room.roomCode}] 对局异常终止:`, e);
+      room.phase = 'ended';
+      this.host.broadcastRoom(room.roomCode, 'error', { code: 'game_crash', message: String(e) });
+    });
+    return Promise.resolve({});
+  }
+
+  /** 房主发起再来一局（决策 #9） */
+  requestRematch(roomCode: string, playerId: string): { error?: string } {
+    const room = this.rooms.get(roomCode);
+    if (!room) return { error: '房间不存在' };
+    if (room.phase !== 'ended') return { error: '对局尚未结束' };
+    if (room.hostPlayerId !== playerId) return { error: '只有房主能发起再来一局' };
+    room.rematchRequestedBy = playerId;
+    room.rematchConfirmed = new Set([playerId]);
+    this.host.broadcastRoom(roomCode, 'rematchPrompt', { fromPlayerId: playerId });
+    return {};
+  }
+
+  /** 确认再来一局（全员确认后重开新局） */
+  async confirmRematch(roomCode: string, playerId: string): Promise<{ error?: string; started?: boolean }> {
+    const room = this.rooms.get(roomCode);
+    if (!room) return { error: '房间不存在' };
+    if (!room.rematchRequestedBy) return { error: '没有进行中的再来一局' };
+    room.rematchConfirmed.add(playerId);
+    if (room.rematchConfirmed.size >= room.seats.length) {
+      // 全员确认 → 重开新局
+      room.phase = 'lobby';
+      room.rematchRequestedBy = null;
+      room.rematchConfirmed.clear();
+      for (const s of room.seats) s.ready = true;
+      const r = await this.startGame(roomCode, room.hostPlayerId ?? playerId);
+      return { ...r, started: !r.error };
+    }
+    return {};
+  }
+
+  /** 房间概要（lobby / roomUpdate 推送） */
+  roomSummary(room: Room) {
+    return {
+      roomCode: room.roomCode,
+      phase: room.phase,
+      maxPlayers: room.maxPlayers,
+      hostPlayerId: room.hostPlayerId,
+      config: room.config,
+      rematchRequestedBy: room.rematchRequestedBy,
+      rematchConfirmed: [...room.rematchConfirmed],
+      seats: room.seats.map((s) => ({
+        playerId: s.playerId,
+        nickname: s.nickname,
+        ready: s.ready,
+        connected: s.connected,
+        isHost: s.playerId === room.hostPlayerId,
+      })),
+    };
+  }
+
+  // ─────────────────────────── 对局主流程 ───────────────────────────
+
+  /** 跑一整局（选角 → 发牌 → 引擎 → 结算）；不阻塞 socket 事件循环之外的逻辑 */
+  private async runGame(room: Room): Promise<void> {
+    const rng = mulberry32((Math.random() * 0xffffffff) >>> 0); // 服务端真随机种子（日志可复现）
+    const input = new SocketInputProvider(this.host as PromptEmitter, {
+      responseTimeoutMs: room.config.responseTimeoutMs,
+      onAnnounce: (text, meta) => this.onEngineLog(room.roomCode, text, meta),
+    });
+    const state = createInitialGameState(room.config, room.seats.map((s) => ({ playerId: s.playerId, playerName: s.nickname })), rng);
+    // 身份分配（洗乱后按座位发）
+    const identities = createShuffledIdentityPool(room.seats.length, () => rng.next());
+    state.players.forEach((p, i) => {
+      const ident = identities[i];
+      if (!ident) throw new Error('身份池不足');
+      p.identity = ident;
+      p.isLord = ident.isLord;
+      p.identityVisible = ident.isLord;
+      p.characterVisible = ident.isLord;
+    });
+    room.rng = rng;
+    room.input = input;
+    room.state = state;
+    room.phase = 'playing';
+    room.engine = GameEngine.fromState({ input, rng, config: room.config }, state);
+    this.host.broadcastRoom(room.roomCode, 'gameStart', {
+      roomCode: room.roomCode,
+      players: state.players.map((p) => p.playerId),
+    });
+    this.broadcastViews(room.roomCode); // 初始视图（身份/座位）
+
+    await room.engine.run();
+
+    // 对局结束
+    room.phase = 'ended';
+    const summary = {
+      winnerCamp: state.winnerCamp,
+      winnerDescription: state.winnerDescription,
+      identities: state.players.map((p) => ({
+        playerId: p.playerId,
+        playerName: p.playerName,
+        identity: p.identity?.identityType ?? null,
+        character: p.character?.name ?? null,
+        alive: p.alive,
+      })),
+    };
+    this.host.broadcastRoom(room.roomCode, 'gameEnd', summary);
+    this.host.broadcastRoom(room.roomCode, 'roomUpdate', this.roomSummary(room));
+  }
+
+  /** 选角阶段由引擎自行处理（characterSelection）；此处仅暴露给 gateway 校验 action */
+  getPendingRequest(roomCode: string, playerId: string, promptId: string): ActionRequest | null {
+    // SocketInputProvider 内部管理挂起请求；gateway 只需转发给 submit
+    void roomCode;
+    void playerId;
+    void promptId;
+    return null;
+  }
+
+  /** 玩家 action 转发 */
+  submitAction(roomCode: string, playerId: string, promptId: string, action: PlayerAction): boolean {
+    const room = this.rooms.get(roomCode);
+    if (!room?.input) return false;
+    const seat = room.seats.find((s) => s.playerId === playerId);
+    if (!seat) return false;
+    if (room.input.isAI(playerId)) return false; // 托管中不接受输入
+    return room.input.submit(promptId, action);
+  }
+
+  /** 推送个性化视图（每次引擎事件后调用） */
+  broadcastViews(roomCode: string): void {
+    const room = this.rooms.get(roomCode);
+    if (!room?.state) return;
+    for (const seat of room.seats) {
+      const view = getViewForPlayer(room.state, seat.playerId);
+      this.host.sendTo(roomCode, seat.playerId, 'view', view);
+    }
+  }
+
+  /** 引擎日志 → gameEvent 广播 + 视图刷新 */
+  onEngineLog(roomCode: string, line: string, meta?: Record<string, unknown>): void {
+    this.host.broadcastGameEvent(roomCode, { type: 'log', data: { line, meta } });
+    this.broadcastViews(roomCode);
+  }
+}

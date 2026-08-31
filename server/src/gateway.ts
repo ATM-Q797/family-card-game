@@ -1,0 +1,175 @@
+/**
+ * WebSocket 网关 —— socket.io 消息路由 + 房间事件桥接。
+ *
+ * C→S：join / createRoom / ready / start / action / rematch / reconnect / ping
+ * S→C：joined / roomUpdate / gameStart / view / prompt / promptCancelled / gameEvent / gameEnd / rematchPrompt / error
+ */
+import type { Server, Socket } from 'socket.io';
+import { getViewForPlayer, type PlayerAction } from '@jiarenpai/shared';
+import { RoomManager, type RoomHost } from './rooms.js';
+
+/** socket.id → { roomCode, playerId } 会话映射 */
+interface Session {
+  roomCode: string;
+  playerId: string;
+}
+
+export function attachGateway(io: Server): RoomManager {
+  const sessions = new Map<string, Session>(); // socketId → session
+
+  const host: RoomHost = {
+    emitPrompt(playerId, payload) {
+      // 精确投递给该玩家的所有在线 socket（重连后新 socket 也能收到后续 prompt）
+      sendToPlayer(io, sessions, playerId, 'prompt', payload);
+    },
+    emitPromptCancelled(playerId, promptId) {
+      sendToPlayer(io, sessions, playerId, 'promptCancelled', { promptId });
+    },
+    broadcastRoom(roomCode, event, payload) {
+      io.to(roomCode).emit(event, payload);
+    },
+    broadcastGameEvent(roomCode, payload) {
+      io.to(roomCode).emit('gameEvent', payload);
+    },
+    sendTo(_roomCode, playerId, event, payload) {
+      sendToPlayer(io, sessions, playerId, event, payload);
+    },
+  };
+
+  const manager = new RoomManager(host);
+
+  io.on('connection', (socket: Socket) => {
+    socket.emit('hello', { message: '欢迎来到家人牌', time: Date.now() });
+
+    /** 建房 */
+    socket.on('createRoom', (msg: { nickname?: string; maxPlayers?: number }, ack?: (r: unknown) => void) => {
+      const nickname = sanitizeNickname(msg.nickname);
+      if (!nickname) return ack?.({ error: '昵称不能为空' });
+      const { room, playerId, token } = manager.createRoom(nickname, msg.maxPlayers ?? 10);
+      const seat = room.seats.find((s) => s.playerId === playerId);
+      if (seat) seat.socketId = socket.id;
+      sessions.set(socket.id, { roomCode: room.roomCode, playerId });
+      socket.join(room.roomCode);
+      ack?.({ roomCode: room.roomCode, playerId, token });
+      host.broadcastRoom(room.roomCode, 'roomUpdate', manager.roomSummary(room));
+    });
+
+    /** 加入房间 */
+    socket.on('join', (msg: { roomCode?: string; nickname?: string }, ack?: (r: unknown) => void) => {
+      const roomCode = (msg.roomCode ?? '').trim().toUpperCase();
+      const nickname = sanitizeNickname(msg.nickname);
+      if (!roomCode || !nickname) return ack?.({ error: '房间码或昵称无效' });
+      const result = manager.joinRoom(roomCode, nickname);
+      if ('error' in result) return ack?.({ error: result.error });
+      const seat = result.room.seats.find((s) => s.playerId === result.playerId);
+      if (seat) seat.socketId = socket.id;
+      sessions.set(socket.id, { roomCode, playerId: result.playerId });
+      socket.join(roomCode);
+      ack?.({ roomCode, playerId: result.playerId, token: result.token });
+      host.broadcastRoom(roomCode, 'roomUpdate', manager.roomSummary(result.room));
+    });
+
+    /** 断线重连 */
+    socket.on('reconnect', (msg: { roomCode?: string; token?: string }, ack?: (r: unknown) => void) => {
+      const roomCode = (msg.roomCode ?? '').trim().toUpperCase();
+      const token = (msg.token ?? '').trim();
+      const result = manager.reconnect(roomCode, token, socket.id);
+      if ('error' in result) return ack?.({ error: result.error });
+      const prev = sessions.get(socket.id);
+      if (prev) socket.leave(prev.roomCode);
+      sessions.set(socket.id, { roomCode, playerId: result.seat.playerId });
+      socket.join(roomCode);
+      ack?.({
+        roomCode,
+        playerId: result.seat.playerId,
+        room: manager.roomSummary(result.room),
+        view: result.room.state ? getViewForPlayer(result.room.state, result.seat.playerId) : null,
+      });
+    });
+
+    /** 准备 */
+    socket.on('ready', (msg: { ready?: boolean }, ack?: (r: unknown) => void) => {
+      const s = sessions.get(socket.id);
+      if (!s) return ack?.({ error: '未加入房间' });
+      const r = manager.setReady(s.roomCode, s.playerId, msg.ready !== false);
+      ack?.(r);
+    });
+
+    /** 房主开局 */
+    socket.on('start', (msg: { config?: Record<string, unknown> }, ack?: (r: unknown) => void) => {
+      const s = sessions.get(socket.id);
+      if (!s) return ack?.({ error: '未加入房间' });
+      const cfg: { responseTimeoutMs?: number; playPhaseTimeoutMs?: number | null; maxTurns?: number } = {};
+      if (typeof msg.config?.responseTimeoutMs === 'number') cfg.responseTimeoutMs = msg.config.responseTimeoutMs;
+      if (msg.config && 'playPhaseTimeoutMs' in msg.config) {
+        cfg.playPhaseTimeoutMs = msg.config.playPhaseTimeoutMs as number | null;
+      }
+      if (typeof msg.config?.maxTurns === 'number') cfg.maxTurns = msg.config.maxTurns;
+      manager
+        .startGame(s.roomCode, s.playerId, cfg)
+        .then((r) => ack?.(r))
+        .catch((e) => ack?.({ error: String(e) }));
+    });
+
+    /** 玩家动作（对局中的一切输入） */
+    socket.on('action', (msg: { promptId?: string; action?: PlayerAction }, ack?: (r: unknown) => void) => {
+      const s = sessions.get(socket.id);
+      if (!s) return ack?.({ error: '未加入房间' });
+      if (!msg.promptId || !msg.action) return ack?.({ error: '缺少 promptId 或 action' });
+      const ok = manager.submitAction(s.roomCode, s.playerId, msg.promptId, msg.action);
+      ack?.(ok ? {} : { error: '提示不存在或已超时' });
+    });
+
+    /** 再来一局：房主发起；所有人（含房主）确认 */
+    socket.on('rematch', (payload: unknown, ack?: (r: unknown) => void) => {
+      // 兼容不带 payload 的调用（socket.io 把首参当 payload）
+      if (typeof payload === 'function' && !ack) ack = payload as (r: unknown) => void;
+      const s = sessions.get(socket.id);
+      if (!s) return ack?.({ error: '未加入房间' });
+      const room = manager.getRoom(s.roomCode);
+      if (!room) return ack?.({ error: '房间不存在' });
+      // 房主且尚未发起 → 发起；否则视为确认
+      if (room.hostPlayerId === s.playerId && !room.rematchRequestedBy) {
+        const r = manager.requestRematch(s.roomCode, s.playerId);
+        if (r.error) return ack?.(r);
+        // 房主发起即确认自己
+        manager
+          .confirmRematch(s.roomCode, s.playerId)
+          .then((c) => ack?.(c))
+          .catch((e) => ack?.({ error: String(e) }));
+        return;
+      }
+      manager
+        .confirmRematch(s.roomCode, s.playerId)
+        .then((r) => ack?.(r))
+        .catch((e) => ack?.({ error: String(e) }));
+    });
+
+    socket.on('disconnect', () => {
+      sessions.delete(socket.id);
+      manager.markDisconnected(socket.id);
+    });
+  });
+
+  // 周期清理断线座位（每分钟）
+  const sweeper = setInterval(() => manager.sweepDisconnected(), 60_000);
+  sweeper.unref?.();
+
+  return manager;
+}
+
+/** 昵称清洗：去空白、限长 12 */
+function sanitizeNickname(nickname: string | undefined): string | null {
+  const n = (nickname ?? '').trim().slice(0, 12);
+  return n.length > 0 ? n : null;
+}
+
+/** 按 playerId 找 socket 并精确发送 */
+function sendToPlayer(io: Server, sessions: Map<string, Session>, playerId: string, event: string, payload: unknown): void {
+  for (const [socketId, s] of sessions) {
+    if (s.playerId === playerId) {
+      io.to(socketId).emit(event, payload);
+      return;
+    }
+  }
+}

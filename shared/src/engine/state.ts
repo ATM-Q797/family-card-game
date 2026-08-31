@@ -41,6 +41,7 @@ export function createInitialGameState(
       damageDealtThisTurn: false,
       jinangPlayedThisTurn: false,
       isAI: false,
+      characterVisible: (identities[i] as IGameState['players'][number]['identity']).isLord,
       identityVisible: (identities[i] as IGameState['players'][number]['identity']).isLord,
     })),
     deckCards: [],

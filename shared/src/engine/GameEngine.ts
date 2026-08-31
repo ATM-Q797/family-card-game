@@ -82,6 +82,8 @@ export class GameEngine implements EngineHost {
   announce(text: string, meta?: Record<string, unknown>): void {
     const line = meta?.type ? `[${meta.type}] ${text}` : text;
     this.state.logs.push(line);
+    // 内存保护：日志只保留最近 500 条（超时托管全弃牌的对局可能极长）
+    if (this.state.logs.length > 500) this.state.logs.splice(0, this.state.logs.length - 400);
     this.input.announce(line, meta);
   }
 
@@ -107,11 +109,12 @@ export class GameEngine implements EngineHost {
     if (healed > 0) this.announce(`${p.playerName} 回复 ${healed} 点体力`);
   }
 
-  judge(playerId: string, purpose: string): Promise<ICard> {
+  judge(playerId: string, purpose: string): Promise<ICard | null> {
     const card = this.drawCard();
     if (!card) {
+      // 规则文档 2.5.2.2.3：两堆皆空视为放弃，判定失败（不抛异常，自动对局可摸空牌堆）
       this.announce('牌堆与弃牌堆皆空，判定失败');
-      throw new Error('无法判定：牌堆与弃牌堆皆空');
+      return Promise.resolve(null);
     }
     this.announce(`${getPlayer(this.state, playerId).playerName} 为【${purpose}】判定：${card.name}（${card.suit} ${card.number}）`);
     card.location = 'discard';
@@ -307,8 +310,27 @@ export class GameEngine implements EngineHost {
         continue;
       }
       const judge = await this.judge(pid, card.name);
-      await this.hookJudgeResult(pid, judge, card.name);
       p.judgeCards.shift();
+      if (!judge) {
+        // 无判定牌：判定失败，延时锦囊对判定结果的要求不满足 → 一律按"无效/失败"分支处理
+        this.moveCardToDiscard(card);
+        if (card.subType === 'shandian') {
+          this.announce('无判定牌，闪电移动到下家判定区');
+          const nextId = nextAlivePlayer(this.state, pid);
+          if (nextId && nextId !== pid) {
+            const next = getPlayer(this.state, nextId);
+            card.location = 'judge';
+            card.ownerPlayerId = nextId;
+            next.judgeCards.unshift(card);
+          }
+        } else {
+          this.announce(`无判定牌，【${card.name}】无效`);
+          if (card.subType === 'le') p.skipPlayPhase = true;
+          if (card.subType === 'bingliang') p.skipDrawPhase = true;
+        }
+        continue;
+      }
+      await this.hookJudgeResult(pid, judge, card.name);
       switch (card.subType) {
         case 'le':
           if (isRedSuit(judge.suit)) {
@@ -435,7 +457,7 @@ export class GameEngine implements EngineHost {
         kind: 'choose_character',
         text: p.isLord ? '你是主公！请公开选择你的角色' : '请选择你的角色（仅自己可见）',
         options: candidates.map((c) => ({ id: c.characterId, text: `${c.name}（${c.hpMax}血）` })),
-        deadlineMs: this.config.responseTimeoutMs ?? RESPONSE_TIMEOUT_MS,
+        deadlineMs: 60_000, // 决策 #12：选角 60s 超时自动选第一项
         onTimeout: 'decline',
       });
       const chosen =
@@ -863,7 +885,7 @@ export class GameEngine implements EngineHost {
     const bagua = target.equipmentCards.find((c) => c.name === '八卦阵');
     if (bagua) {
       const j = await this.judge(target.playerId, '八卦阵');
-      if (isRedSuit(j.suit)) {
+      if (j && isRedSuit(j.suit)) {
         this.announce(`八卦阵判定为红色，${target.playerName} 视为打出闪`);
         return true;
       }

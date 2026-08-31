@@ -40,7 +40,7 @@ export interface EngineHost {
   dealDamage(sourceId: string | null, targetId: string, amount: number, opts?: DamageOptions): Promise<boolean>;
   heal(playerId: string, amount: number): void;
   /** 判定：翻牌堆顶 → 弃牌堆，返回判定牌 */
-  judge(playerId: string, purpose: string): Promise<ICard>;
+  judge(playerId: string, purpose: string): Promise<ICard | null>;
   request(req: ActionRequest): Promise<PlayerAction>;
   /** 弃置指定牌（移入弃牌堆） */
   discardCards(playerId: string, cardIds: string[]): void;

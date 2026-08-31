@@ -76,7 +76,7 @@ const ziqiS2: SkillDefinition = {
     if (!host) return;
     markUsed(ctx.player, 'ziqi_s2');
     const judge = await host.judge(ctx.player.playerId, '加特林输出');
-    if (isRedSuit(judge.suit)) {
+    if (judge && isRedSuit(judge.suit)) {
       ctx.player.unlimitedSha = true;
       host.announce(`${ctx.player.playerName} 的【加特林输出】判定为红桃，本回合出杀无次数限制`);
     } else {
@@ -98,7 +98,7 @@ const dajuS1: SkillDefinition = {
     markUsed(ctx.player, 'daju_s1');
     ctx.player.skipDrawPhase = true; // 替换默认摸牌
     const judge = await host.judge(ctx.player.playerId, '股神附体');
-    if (isRedSuit(judge.suit)) {
+    if (judge && isRedSuit(judge.suit)) {
       host.announce(`${ctx.player.playerName} 的【股神附体】判定为红桃，摸 4 张牌`);
       await host.drawCards(ctx.player.playerId, 4);
     } else {
@@ -118,7 +118,7 @@ const dajuS2: SkillDefinition = {
     const host = ctx.host;
     if (!host) return;
     const judge = await host.judge(ctx.player.playerId, '养生大师');
-    if (isRedSuit(judge.suit)) {
+    if (judge && isRedSuit(judge.suit)) {
       host.announce(`${ctx.player.playerName} 的【养生大师】判定为红桃，摸 1 张牌`);
       await host.drawCards(ctx.player.playerId, 1);
     } else {
@@ -187,7 +187,7 @@ const xiaotingS1: SkillDefinition = {
     await host.dealDamage(p.playerId, p.playerId, 1, {});
     if (!p.alive) return;
     const judge = await host.judge(p.playerId, '一个巴掌一颗糖');
-    switch (judge.suit) {
+    switch (judge?.suit) {
       case 'heart':
         host.heal(p.playerId, 2);
         break;
@@ -349,7 +349,7 @@ const xiaocaicaiS2: SkillDefinition = {
     const host = ctx.host;
     if (!host) return;
     const judge = await host.judge(ctx.player.playerId, '女汉子');
-    if (isRedSuit(judge.suit)) {
+    if (judge && isRedSuit(judge.suit)) {
       host.heal(ctx.player.playerId, 1);
       host.announce(`${ctx.player.playerName} 的【女汉子】判定为红桃，恢复 1 点体力`);
     } else {
@@ -371,7 +371,7 @@ const cengdezhongS2: SkillDefinition = {
     for (const t of host.state.players) {
       if (!t.alive) continue;
       const judge = await host.judge(t.playerId, '嘴臭大王');
-      if (judge.suit === 'club' && t.handCards.length > 0) {
+      if (judge && judge.suit === 'club' && t.handCards.length > 0) {
         const card = host.pickRandom(t.handCards);
         if (card) {
           t.handCards.splice(t.handCards.indexOf(card), 1);
@@ -396,7 +396,7 @@ const keqindongS1: SkillDefinition = {
     const host = ctx.host;
     if (!host) return;
     const judge = await host.judge(ctx.player.playerId, '理解能力0分');
-    if (isRedSuit(judge.suit)) {
+    if (judge && isRedSuit(judge.suit)) {
       ctx.cancelled = true;
       host.announce(`${ctx.player.playerName} 的【理解能力0分】判定红桃，无视该锦囊效果`);
     }
@@ -759,6 +759,10 @@ const ahuaS1: SkillDefinition = {
       });
       if (guess.type !== 'respond' || (guess.option !== 'red' && guess.option !== 'black')) continue;
       const judge = await host.judge(g.playerId, '发癫');
+      if (!judge) {
+        host.announce(`${g.playerName} 无判定牌，跳过（发癫）`);
+        continue;
+      }
       const isRed = isRedSuit(judge.suit);
       const guessedRed = guess.option === 'red';
       if (isRed === guessedRed) {

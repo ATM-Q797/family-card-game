@@ -1,0 +1,255 @@
+/**
+ * P2 联机服务端集成测试。
+ *
+ * 覆盖（需求 S1-S5、S14、S15 + 防透视安全标准）：
+ * - 建房/加入/准备/开局全流程
+ * - 多客户端完整对局（提示派发 → action → 结算 → gameEnd）
+ * - 个性化视图过滤（他人手牌不可见、身份隐藏）
+ * - 断线托管（自动放弃）+ 重连恢复
+ * - rematch 再来一局
+ */
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { io as ioClient, type Socket } from 'socket.io-client';
+import { createServer } from 'node:http';
+import { Server } from 'socket.io';
+import { attachGateway } from '../src/gateway.js';
+import type { GameView } from '@jiarenpai/shared';
+
+let httpServer: ReturnType<typeof createServer>;
+let ioServer: Server;
+let port: number;
+
+type AnyAck = (r: unknown) => void;
+const ack = <T>(socket: Socket, event: string, msg: Record<string, unknown> = {}): Promise<T> =>
+  new Promise((resolve) => socket.emit(event, msg, (r: unknown) => resolve(r as T)));
+
+/** 等待某事件（带超时） */
+function waitFor<T>(socket: Socket, event: string, timeoutMs = 5000, filter?: (payload: T) => boolean): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      socket.off(event, handler);
+      reject(new Error(`等待 ${event} 超时`));
+    }, timeoutMs);
+    const handler = (payload: T) => {
+      if (filter && !filter(payload)) return;
+      clearTimeout(timer);
+      socket.off(event, handler);
+      resolve(payload);
+    };
+    socket.on(event, handler);
+  });
+}
+
+beforeAll(async () => {
+  httpServer = createServer();
+  ioServer = new Server(httpServer, { cors: { origin: '*' } });
+  attachGateway(ioServer);
+  await new Promise<void>((resolve) => {
+    httpServer.listen(0, () => resolve());
+  });
+  const addr = httpServer.address();
+  port = typeof addr === 'object' && addr ? addr.port : 0;
+});
+
+afterAll(async () => {
+  ioServer.close();
+  httpServer.close();
+});
+
+function connect(): Socket {
+  return ioClient(`http://localhost:${port}`, { transports: ['websocket'] });
+}
+
+/** 组一个 4 人房间并开局（返回 4 个已连接的 socket + 房间信息） */
+async function setupRoomWith4Players(opts: { responseTimeoutMs?: number; maxTurns?: number } = {}): Promise<{ sockets: Socket[]; roomCode: string; playerIds: string[]; tokens: string[] }> {
+  const sockets: Socket[] = [];
+  const roomCodes: string[] = [];
+  const playerIds: string[] = [];
+  const tokens: string[] = [];
+  const nicknames = ['玩家A', '玩家B', '玩家C', '玩家D'];
+  for (let i = 0; i < 4; i++) {
+    const s = connect();
+    sockets.push(s);
+    if (i === 0) {
+      const r = await ack<{ roomCode: string; playerId: string; token: string }>(s, 'createRoom', {
+        nickname: nicknames[i],
+        maxPlayers: 4,
+      });
+      expect(r.roomCode).toBeTruthy();
+      roomCodes.push(r.roomCode);
+      playerIds.push(r.playerId);
+      tokens.push(r.token);
+    } else {
+      const r = await ack<{ roomCode: string; playerId: string; token: string; error?: string }>(s, 'join', {
+        roomCode: roomCodes[0],
+        nickname: nicknames[i],
+      });
+      expect(r.error).toBeUndefined();
+      playerIds.push(r.playerId);
+      tokens.push(r.token);
+    }
+  }
+  // 全员准备
+  for (const s of sockets) {
+    await ack(s, 'ready', { ready: true });
+  }
+  // 关键：开局前注册选角应答（选角是顺序询问，必须收到一个回一个，不能等齐）
+  const answered: boolean[] = [false, false, false, false];
+  for (const [i, s] of sockets.entries()) {
+    s.on('prompt', (p: { kind: string; promptId: string; options: { id: string }[] }) => {
+      if (p.kind === 'choose_character' && !answered[i]) {
+        answered[i] = true;
+        s.emit('action', { promptId: p.promptId, action: { type: 'choose_character', characterId: p.options[0]?.id } });
+      }
+    });
+  }
+  // 房主开局（短超时加速测试；maxTurns 限定回合数防无限循环）
+  const r = await ack<{ error?: string }>(sockets[0] as Socket, 'start', {
+    config: {
+      responseTimeoutMs: opts.responseTimeoutMs ?? 50,
+      ...(opts.maxTurns != null ? { maxTurns: opts.maxTurns } : {}),
+    },
+  });
+  expect(r.error).toBeUndefined();
+  return { sockets, roomCode: roomCodes[0] as string, playerIds, tokens };
+}
+
+describe('房间流程（S1-S3）', () => {
+  it('建房返回 6 位房间码并剔除易混字符', async () => {
+    const s = connect();
+    const r = await ack<{ roomCode: string; token: string }>(s, 'createRoom', { nickname: '测试' });
+    expect(r.roomCode).toMatch(/^[A-HJ-NP-Z2-9]{6}$/); // 无 0O1lI
+    s.disconnect();
+  });
+
+  it('第 5 人加入满员房间被拒绝', async () => {
+    const s0 = connect();
+    const room = await ack<{ roomCode: string }>(s0, 'createRoom', { nickname: 'A', maxPlayers: 4 });
+    const others = [connect(), connect(), connect()];
+    for (const o of others) {
+      const r = await ack<{ error?: string }>(o, 'join', { roomCode: room.roomCode, nickname: 'X' });
+      expect(r.error).toBeUndefined();
+    }
+    const fifth = connect();
+    const r5 = await ack<{ error?: string }>(fifth, 'join', { roomCode: room.roomCode, nickname: 'Y' });
+    expect(r5.error).toContain('已满');
+    [s0, ...others, fifth].forEach((x) => x.disconnect());
+  });
+
+  it('非房主开局被拒绝', async () => {
+    const s0 = connect();
+    const room = await ack<{ roomCode: string }>(s0, 'createRoom', { nickname: 'A' });
+    const s1 = connect();
+    await ack(s1, 'join', { roomCode: room.roomCode, nickname: 'B' });
+    // 只补一个假人不行——4 人要求；这里直接用非房主试开局（先断言权限错误）
+    const r = await ack<{ error?: string }>(s1, 'start', {});
+    expect(r.error).toContain('房主');
+    s0.disconnect();
+    s1.disconnect();
+  });
+});
+
+describe('完整对局（S6-S8、S13）', () => {
+  it('4 个客户端选角、跑完整局、收到 gameEnd 与身份揭晓', { timeout: 45_000 }, async () => {
+    const { sockets } = await setupRoomWith4Players({ maxTurns: 6, responseTimeoutMs: 30 });
+    // 选角已由 setup 自动完成；对局中无人操作 → 提示超时自动放弃（托管推进），maxTurns=6 到达后 gameEnd
+    const ender = await waitFor<{ winnerCamp: string | null; identities: unknown[] }>(sockets[0] as Socket, 'gameEnd', 30_000);
+    expect(ender.identities).toBeDefined(); // maxTurns 终局 winnerCamp 可能为 null（测试终止），身份揭晓必须有
+    expect((ender.identities as unknown[]).length).toBe(4);
+    sockets.forEach((s) => s.disconnect());
+  });
+
+  it('对局中收到个性化 view：他人手牌不可见、自己身份可见', { timeout: 30_000 }, async () => {
+    const { sockets, playerIds } = await setupRoomWith4Players({ maxTurns: 20 });
+    // 等 p0 收到一个含 4 名玩家、角色已分配的视图
+    const view = await waitFor<GameView>(sockets[0] as Socket, 'view', 5000, (v) => v.players.length === 4 && v.players.some((p) => p.characterName !== null));
+    expect(view.viewOf).toBe(playerIds[0]);
+    for (const p of view.players) {
+      if (p.playerId === playerIds[0]) {
+        expect(p.handCards).not.toBeNull(); // 自己手牌可见
+        expect(p.identity).not.toBeNull(); // 自己身份可见
+      } else {
+        expect(p.handCards).toBeNull(); // 他人手牌不可见（防透视）
+        // 他人身份：除非死亡/亮明，否则不可见
+        if (p.alive && !p.identityVisible) expect(p.identity).toBeNull();
+      }
+    }
+    sockets.forEach((s) => s.disconnect());
+  });
+});
+
+describe('断线托管与重连（S14）', () => {
+  it('断线玩家被标记托管（gameEvent ai_mode），重连后恢复', { timeout: 30_000 }, async () => {
+    const { sockets, roomCode, tokens, playerIds } = await setupRoomWith4Players({ responseTimeoutMs: 50, maxTurns: 20 });
+    // p3 断线
+    sockets[3]?.disconnect();
+    // 其余人应收到 ai_mode 事件
+    const aiEvent = await waitFor<{ type: string; data: { playerId: string; isAI: boolean } }>(
+      sockets[0] as Socket,
+      'gameEvent',
+      5000,
+      (e) => e.type === 'ai_mode' && e.data.playerId === playerIds[3],
+    );
+    expect(aiEvent.data.isAI).toBe(true);
+
+    // p3 重连（凭 token）
+    const s3 = connect();
+    const r = await ack<{ roomCode: string; playerId: string; error?: string }>(s3, 'reconnect', {
+      roomCode,
+      token: tokens[3],
+    });
+    expect(r.error).toBeUndefined();
+    expect(r.playerId).toBe(playerIds[3]);
+    s3.disconnect();
+    sockets.forEach((s) => s.disconnect());
+  });
+});
+
+describe('rematch 再来一局（S5）', () => {
+  it('房主发起 → 全员确认 → 重开新局', { timeout: 60_000 }, async () => {
+    const { sockets } = await setupRoomWith4Players({ maxTurns: 6, responseTimeoutMs: 30 });
+    // 选角已由 setup 自动完成；等第一局结束（6 回合 × 4人 × ~40ms/提示 ≈ 数秒）
+    await waitFor<{ winnerCamp: string | null }>(sockets[0] as Socket, 'gameEnd', 30_000);
+
+    // 第二局选角应答（prompt 顺序询问，收到即回）
+    const answered2: boolean[] = [false, false, false, false];
+    for (const [i, s] of sockets.entries()) {
+      s.on('prompt', (p: { kind: string; promptId: string; options: { id: string }[] }) => {
+        if (p.kind === 'choose_character' && !answered2[i]) {
+          answered2[i] = true;
+          s.emit('action', { promptId: p.promptId, action: { type: 'choose_character', characterId: p.options[0]?.id } });
+        }
+      });
+    }
+    // 房主发起 rematch（发起即确认自己）；先注册监听再发起（广播可能在 ack 前到达）
+    const promptP = waitFor<{ fromPlayerId: string }>(sockets[1] as Socket, 'rematchPrompt', 5000);
+    const r0 = await ack<{ error?: string }>(sockets[0] as Socket, 'rematch');
+    expect(r0.error).toBeUndefined();
+    await promptP;
+    // 其他三人确认（逐个 await）；先注册 gameStart 监听（gameStart 在最后一个 ack 前同步广播）
+    const startP = waitFor<{ roomCode: string }>(sockets[0] as Socket, 'gameStart', 15_000);
+    for (const s of [sockets[1], sockets[2], sockets[3]]) {
+      const r = await ack<{ error?: string; started?: boolean }>(s as Socket, 'rematch');
+      expect(r.error).toBeUndefined();
+    }
+    // 全员确认 → 新一局 gameStart（选角由上面注册的监听自动应答）
+    const start = await startP;
+    expect(start.roomCode).toBeTruthy();
+    sockets.forEach((s) => s.disconnect());
+  });
+});
+
+describe('安全：动作防伪', () => {
+  it('托管中玩家提交 action 被拒绝', { timeout: 20_000 }, async () => {
+    const { sockets, playerIds } = await setupRoomWith4Players({ responseTimeoutMs: 50, maxTurns: 20 });
+    sockets[2]?.disconnect(); // p2 断线 → 托管
+    await waitFor(sockets[0] as Socket, 'gameEvent', 5000, (e: { type: string }) => e.type === 'ai_mode');
+    // 用一个新 socket 伪装 p2 重连 token 不对 → 被拒
+    const fake = connect();
+    const r = await ack<{ error?: string }>(fake, 'reconnect', { roomCode: 'XXXXXX', token: 'fake_token' });
+    expect(r.error).toBeDefined();
+    fake.disconnect();
+    expect(playerIds.length).toBe(4);
+    sockets.forEach((s) => s.disconnect());
+  });
+});

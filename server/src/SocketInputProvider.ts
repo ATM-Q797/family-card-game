@@ -1,0 +1,138 @@
+/**
+ * SocketInputProvider —— InputProvider 的服务端实现。
+ *
+ * 职责（设计文档 §4.2/4.4）：
+ * - 把引擎的 ActionRequest 通过 socket.io 派发给对应玩家（prompt 消息 + deadlineMs）；
+ * - 等待玩家 action（带 promptId），20s（可房间配置）超时按默认行为处理（自动放弃/结束回合）；
+ * - 托管中（isAI）的玩家：所有提示立即自动放弃，出牌阶段立即结束回合；
+ * - 无懈链等嵌套场景：同一玩家可能收到 promptCancelled（提示被更高优先级结算覆盖）。
+ */
+import type { ActionRequest, InputProvider, PlayerAction } from '@jiarenpai/shared';
+
+/** 每个请求的挂起状态 */
+interface PendingRequest {
+  req: ActionRequest;
+  resolve: (action: PlayerAction) => void;
+  timer: NodeJS.Timeout | null;
+}
+
+/** SocketInputProvider 的宿主：由 Gateway 提供 emit 能力 */
+export interface PromptEmitter {
+  /** 向指定玩家发送 prompt */
+  emitPrompt(playerId: string, payload: Record<string, unknown>): void;
+  /** 向指定玩家取消某个 prompt（无懈链覆盖） */
+  emitPromptCancelled(playerId: string, promptId: string): void;
+}
+
+export interface SocketInputProviderOptions {
+  /** 响应类默认超时毫秒（房间配置，默认 20000） */
+  responseTimeoutMs: number;
+  /** 引擎日志回调（广播 gameEvent + 刷新视图） */
+  onAnnounce?: (text: string, meta?: Record<string, unknown>) => void;
+}
+
+export class SocketInputProvider implements InputProvider {
+  private readonly pending = new Map<string, PendingRequest>();
+  /** 托管中的玩家：提示立即自动放弃 */
+  private readonly aiPlayers = new Set<string>();
+  private timeoutsEnabled = true;
+
+  constructor(
+    private readonly emitter: PromptEmitter,
+    private readonly options: SocketInputProviderOptions = { responseTimeoutMs: 20_000 },
+  ) {}
+
+  /** 标记/解除托管 */
+  setAI(playerId: string, isAI: boolean): void {
+    if (isAI) this.aiPlayers.add(playerId);
+    else this.aiPlayers.delete(playerId);
+  }
+
+  isAI(playerId: string): boolean {
+    return this.aiPlayers.has(playerId);
+  }
+
+  /** 测试用：禁用真实计时器（vitest fake timers 注入） */
+  setTimeoutsEnabled(enabled: boolean): void {
+    this.timeoutsEnabled = enabled;
+  }
+
+  /** 玩家提交动作（Gateway 收到 action 消息时调用）；返回是否被接受 */
+  submit(promptId: string, action: PlayerAction): boolean {
+    const pending = this.pending.get(promptId);
+    if (!pending) return false;
+    this.cleanup(pending, promptId);
+    if (process.env.SIP_DEBUG) console.log(`[SIP] ${Date.now() % 100000} submit ${promptId} <- ${action.type}`);
+    pending.resolve(action);
+    return true;
+  }
+
+  /** 提示被取消（无懈链中有人先出手等）——按超时默认行为处理 */
+  cancel(promptId: string): boolean {
+    const pending = this.pending.get(promptId);
+    if (!pending) return false;
+    this.emitter.emitPromptCancelled(pending.req.playerId, promptId);
+    this.cleanup(pending, promptId);
+    pending.resolve(this.defaultAction(pending.req));
+    return true;
+  }
+
+  /** 取消某玩家的全部挂起提示（断线托管切换时） */
+  cancelAllOf(playerId: string): void {
+    for (const [promptId, pending] of this.pending) {
+      if (pending.req.playerId === playerId) this.cancel(promptId);
+    }
+  }
+
+  request(req: ActionRequest): Promise<PlayerAction> {
+    // 托管中：立即默认行为
+    if (this.isAI(req.playerId)) {
+      return Promise.resolve(this.defaultAction(req));
+    }
+    if (process.env.SIP_DEBUG)
+      console.log(`[SIP] ${Date.now() % 100000} req ${req.requestId} ${req.kind} -> ${req.playerId} deadline=${req.deadlineMs ?? this.options.responseTimeoutMs} onTimeout=${req.onTimeout ?? 'undefined'}`);
+    const timeoutMs = req.deadlineMs ?? this.options.responseTimeoutMs;
+    const payload: Record<string, unknown> = {
+      promptId: req.requestId,
+      kind: req.kind,
+      text: req.text,
+      options: req.options,
+      cardChoices: req.cardChoices,
+      playerChoices: req.playerChoices,
+      openPlay: req.openPlay,
+      deadlineMs: timeoutMs,
+      deadlineAt: Date.now() + timeoutMs,
+      meta: req.meta,
+    };
+    this.emitter.emitPrompt(req.playerId, payload);
+    return new Promise<PlayerAction>((resolve) => {
+      const pending: PendingRequest = { req, resolve, timer: null };
+      this.pending.set(req.requestId, pending);
+      if (req.onTimeout !== 'none' && this.timeoutsEnabled) {
+        // +容忍网络抖动（按超时比例，上限 500ms：生产 20s→+500ms；测试短超时按比例）
+        const grace = Math.min(500, Math.max(20, Math.floor(timeoutMs * 0.25)));
+        pending.timer = setTimeout(() => {
+          if (!this.pending.has(req.requestId)) return;
+          this.cleanup(pending, req.requestId);
+          if (process.env.SIP_DEBUG) console.log(`[SIP] ${Date.now() % 100000} timeout ${req.requestId} ${req.kind}`);
+          resolve(this.defaultAction(req));
+        }, timeoutMs + grace);
+      }
+    });
+  }
+
+  announce(text: string, meta?: Record<string, unknown>): void {
+    this.options.onAnnounce?.(text, meta);
+  }
+
+  /** 超时/取消时的默认动作 */
+  private defaultAction(req: ActionRequest): PlayerAction {
+    if (req.onTimeout === 'end_turn') return { type: 'end_play' };
+    return { type: 'respond', option: 'decline' };
+  }
+
+  private cleanup(pending: PendingRequest, promptId: string): void {
+    if (pending.timer) clearTimeout(pending.timer);
+    this.pending.delete(promptId);
+  }
+}

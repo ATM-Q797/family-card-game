@@ -102,6 +102,8 @@ export interface IPlayer {
   jinangPlayedThisTurn: boolean;
   /** 断线托管中 */
   isAI: boolean;
+  /** 角色已自愿亮明（主公开局亮明；其他玩家可选择提前亮明） */
+  characterVisible: boolean;
   /** 是否已亮明身份（主公开局亮明；死亡自动亮明） */
   identityVisible: boolean;
 }
