@@ -41,15 +41,25 @@ client.on('gameStart', () => {
 
 client.on('view', (view: GameView) => {
   setState({ view });
-  if (getState().screen === 'game') renderGame(app);
+  const st = getState();
+  // 关键：选角提交后客户端停在选角屏，而 gameStart 在选角前已广播过——
+  // 用"我的角色已分配"作为切回对局屏的信号（选角全部完成后服务端会推送带角色的视图）
+  if (st.screen === 'characterSelect' && st.prompt?.kind === 'choose_character') {
+    const me = view.players.find((p) => p.playerId === st.myPlayerId);
+    if (me?.characterName) {
+      setState({ screen: 'game', prompt: null, promptDeadlineAt: null });
+      renderGame(app);
+      return;
+    }
+  }
+  if (st.screen === 'game') renderGame(app);
 });
 
 client.on('prompt', (prompt: PromptPayload) => {
   // 选角提示 → 独立屏；其余提示进对局屏提示条
   if (prompt.kind === 'choose_character') {
     setState({ screen: 'characterSelect', prompt, promptDeadlineAt: prompt.deadlineAt });
-    const isLord = getState().view?.players.find((p) => p.playerId === getState().myPlayerId)?.isLord ?? false;
-    renderCharacterSelect(app, prompt, isLord);
+    renderCharacterSelect(app, prompt);
     return;
   }
   setState({ prompt, promptDeadlineAt: prompt.deadlineAt });

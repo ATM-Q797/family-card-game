@@ -459,6 +459,19 @@ export class GameEngine implements EngineHost {
         options: candidates.map((c) => ({ id: c.characterId, text: `${c.name}（${c.hpMax}血）` })),
         deadlineMs: 60_000, // 决策 #12：选角 60s 超时自动选第一项
         onTimeout: 'decline',
+        meta: {
+          // 选角屏渲染所需：自己的身份（先拿身份再选角）+ 候选角色完整信息（含技能）
+          identity: p.identity?.identityType ?? null,
+          identityName: p.identity?.name ?? '',
+          identityDescription: p.identity?.description ?? '',
+          isLord: p.isLord,
+          candidates: candidates.map((c) => ({
+            characterId: c.characterId,
+            name: c.name,
+            hpMax: c.hpMax,
+            skills: c.skills.map((s) => ({ name: s.name, description: s.description })),
+          })),
+        },
       });
       const chosen =
         act.type === 'choose_character'

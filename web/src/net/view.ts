@@ -33,6 +33,15 @@ export interface PromptPayload {
   meta?: Record<string, unknown>;
 }
 
+/** 选角提示的 meta（服务端 characterSelection 注入） */
+export interface CharacterSelectMeta {
+  identity: string | null;
+  identityName: string;
+  identityDescription: string;
+  isLord: boolean;
+  candidates: { characterId: string; name: string; hpMax: number; skills: { name: string; description: string }[] }[];
+}
+
 /** 结算数据（gameEnd 推送） */
 export interface GameEndSummary {
   winnerCamp: string | null;

@@ -1,51 +1,109 @@
 /**
- * 选角屏：私密三选一（主公公开三选一），60s 倒计时。
+ * 选角屏：显示自己的身份 + 三选一（含完整技能说明），选中→确认。
+ * 服务端 60s 超时自动选第一项（决策 #12）。
  */
 import type { PromptPayload } from '../net/view';
+import type { CharacterSelectMeta } from '../net/view';
 import { client } from '../net/client';
 
-export function renderCharacterSelect(root: HTMLElement, prompt: PromptPayload, isLord: boolean): void {
+const IDENTITY_NAME: Record<string, string> = { lord: '主公', loyalist: '忠臣', rebel: '反贼', spy: '内奸' };
+const IDENTITY_BADGE: Record<string, string> = { lord: 'badge-lord', loyalist: 'badge-loyalist', rebel: 'badge-rebel', spy: 'badge-spy' };
+
+export function renderCharacterSelect(root: HTMLElement, prompt: PromptPayload): void {
+  const meta = (prompt.meta ?? {}) as Partial<CharacterSelectMeta>;
+  const isLord = meta.isLord ?? false;
+  const candidates = meta.candidates ?? [];
+
   root.innerHTML = `
     <style>
-      .charsel { max-width: 720px; margin: 8vh auto; padding: 24px; text-align: center; }
-      .charsel h1 { font-size: 24px; margin-bottom: 6px; }
-      .charsel .sub { color: ${isLord ? '#ffd97a' : '#9ab89a'}; font-size: 14px; margin-bottom: 30px; }
-      .char-grid { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
-      .char-card { width: 180px; background: #22301f; border: 2px solid #3a4d36; border-radius: 14px; padding: 22px 14px; cursor: pointer; transition: transform .12s, border-color .12s; }
-      .char-card:hover { transform: translateY(-6px); border-color: #7ec850; }
-      .char-card .avatar { font-size: 52px; margin-bottom: 10px; }
-      .char-card .name { font-size: 19px; font-weight: 700; margin-bottom: 4px; }
-      .char-card .hp { color: #ff8a7a; font-size: 13px; margin-bottom: 12px; }
-      .char-card .skills { font-size: 12px; color: #9ab89a; text-align: left; line-height: 1.6; }
-      .countdown { color: #ffd97a; font-size: 15px; margin-top: 24px; }
+      .charsel { max-width: 860px; margin: 4vh auto; padding: 20px; text-align: center; }
+      .identity-box { display: inline-flex; align-items: center; gap: 10px; background: #22301f; border: 1px solid #3a4d36;
+                      border-radius: 12px; padding: 10px 22px; margin-bottom: 20px; }
+      .identity-box .label { color: #9ab89a; font-size: 13px; }
+      .badge { font-size: 15px; font-weight: 700; padding: 4px 14px; border-radius: 12px; }
+      .badge-lord { background: #7a5c00; color: #ffd97a; }
+      .badge-loyalist { background: #2a4d2a; color: #a8d08d; }
+      .badge-rebel { background: #5a2a2a; color: #ff8a7a; }
+      .badge-spy { background: #4a3a5a; color: #c8b8ff; }
+      .identity-desc { color: #9ab89a; font-size: 12px; margin-top: 4px; max-width: 420px; }
+      .identity-text { text-align: center; }
+      .charsel h1 { font-size: 22px; margin-bottom: 20px; }
+      .charsel h1 .lord-mark { color: #ffd97a; }
+      .char-grid { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin-bottom: 20px; }
+      .char-card { width: 230px; background: #22301f; border: 2px solid #3a4d36; border-radius: 14px; padding: 18px 14px;
+                   cursor: pointer; transition: transform .12s, border-color .12s; text-align: left; }
+      .char-card:hover { border-color: #7ec850; }
+      .char-card.selected { border-color: #ffd97a; transform: translateY(-6px); box-shadow: 0 6px 18px rgba(255,217,122,0.25); }
+      .char-card .name { font-size: 20px; font-weight: 700; margin-bottom: 2px; }
+      .char-card .hp { color: #ff8a7a; font-size: 13px; margin-bottom: 10px; }
+      .char-card .skill { margin-bottom: 8px; }
+      .char-card .skill .sn { color: #a8d08d; font-size: 13px; font-weight: 600; }
+      .char-card .skill .sd { color: #9ab89a; font-size: 12px; line-height: 1.55; margin-top: 2px; }
+      .confirm-btn { background: #4a7c3a; color: #fff; border: none; border-radius: 10px; padding: 13px 46px;
+                     font-size: 16px; cursor: pointer; }
+      .confirm-btn:disabled { opacity: 0.4; cursor: default; }
+      .confirm-btn:hover:not(:disabled) { background: #5a9446; }
+      .countdown { color: #ffd97a; font-size: 14px; margin-top: 16px; }
+      .lock-tip { color: #9ab89a; font-size: 13px; margin-top: 10px; min-height: 18px; }
     </style>
     <div class="charsel">
-      <h1>选择你的角色</h1>
-      <div class="sub">${isLord ? '👑 你是主公，选择将公开给所有人' : '仅自己可见，请放心选择'}</div>
+      <div class="identity-box">
+        <span class="label">你的身份</span>
+        <span class="badge ${IDENTITY_BADGE[meta.identity ?? ''] ?? ''}">${IDENTITY_NAME[meta.identity ?? ''] ?? '未知'}</span>
+        <span class="identity-text"><div class="identity-desc">${escapeHtml(meta.identityDescription ?? '')}</div></span>
+      </div>
+      <h1>${isLord ? '<span class="lord-mark">👑 主公公开选角</span>' : '请选择你的角色<span style="font-size:13px;color:#9ab89a">（仅自己可见）</span>'}</h1>
       <div class="char-grid">
-        ${prompt.options
-          ?.map(
-            (o) => `
-          <div class="char-card" data-cid="${o.id}">
-            <div class="avatar">🎭</div>
-            <div class="name">${escapeHtml(o.text)}</div>
-            <div class="hp">点击选择</div>
+        ${candidates
+          .map(
+            (c) => `
+          <div class="char-card" data-cid="${escapeHtml(c.characterId)}">
+            <div class="name">${escapeHtml(c.name)}</div>
+            <div class="hp">❤ ${c.hpMax} 血${isLord ? ' +1（主公）' : ''}</div>
+            ${c.skills
+              .map(
+                (s) => `
+              <div class="skill">
+                <div class="sn">【${escapeHtml(s.name)}】</div>
+                <div class="sd">${escapeHtml(s.description)}</div>
+              </div>`,
+              )
+              .join('')}
           </div>`,
           )
           .join('')}
       </div>
+      <button class="confirm-btn" id="btnConfirm" disabled>确 认</button>
+      <div class="lock-tip" id="lockTip">请先选择一名角色</div>
       <div class="countdown" id="cd"></div>
     </div>
   `;
+
+  let selectedCid: string | null = null;
+  const btn = root.querySelector('#btnConfirm') as HTMLButtonElement;
+  const lockTip = root.querySelector('#lockTip') as HTMLElement;
+
   root.querySelectorAll('.char-card').forEach((el) => {
     el.addEventListener('click', () => {
-      const cid = (el as HTMLElement).dataset.cid;
-      if (cid) client.submitAction(prompt.promptId, { type: 'choose_character', characterId: cid });
-      root.querySelectorAll('.char-card').forEach((c) => ((c as HTMLElement).style.opacity = '0.4'));
-      (el as HTMLElement).style.opacity = '1';
+      root.querySelectorAll('.char-card').forEach((c) => c.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedCid = (el as HTMLElement).dataset.cid ?? null;
+      btn.disabled = !selectedCid;
+      lockTip.textContent = selectedCid ? '已选中，点击确认（确认前可更换）' : '请先选择一名角色';
     });
   });
-  // 倒计时
+
+  btn.addEventListener('click', () => {
+    if (!selectedCid) return;
+    client.submitAction(prompt.promptId, { type: 'choose_character', characterId: selectedCid });
+    // 已提交：锁界面等待（服务端选角是顺序询问，提交后等下一流程推送）
+    btn.disabled = true;
+    btn.textContent = '已选择 ✓';
+    lockTip.textContent = '等待其他玩家选择…';
+    root.querySelectorAll('.char-card').forEach((c) => ((c as HTMLElement).style.pointerEvents = 'none'));
+  });
+
+  // 倒计时（60s，超时服务端自动选第一项）
   const cd = root.querySelector('#cd') as HTMLElement;
   const deadline = prompt.deadlineAt ?? Date.now() + prompt.deadlineMs;
   const tick = () => {
