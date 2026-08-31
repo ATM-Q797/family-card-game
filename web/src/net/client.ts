@@ -12,9 +12,10 @@ import type { PlayerAction } from '@jiarenpai/shared';
 import type { GameView, RoomSummary, PromptPayload, GameEndSummary } from './view';
 export type { GameView, RoomSummary, PromptPayload, GameEndSummary };
 
-/** 服务端地址：开发直连 localhost:3000（或 VITE_SERVER_URL），生产同源 */
+/** 服务端地址：开发按页面主机名推导（手机访问 vite 页面时 socket 同样指向该 IP），生产同源 */
 export const SERVER_URL =
-  import.meta.env.VITE_SERVER_URL ?? (import.meta.env.DEV ? 'http://localhost:3000' : window.location.origin);
+  import.meta.env.VITE_SERVER_URL ??
+  (import.meta.env.DEV ? `http://${window.location.hostname}:3000` : window.location.origin);
 
 /** 会话凭证（localStorage 持久化，重连用） */
 export interface Credentials {
