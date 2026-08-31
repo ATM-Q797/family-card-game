@@ -1,0 +1,205 @@
+/**
+ * 网络层 —— socket.io 客户端封装。
+ *
+ * 职责（设计文档 §6.1）：
+ * - 连接服务端、封装全部 C→S 消息（带 ack 超时）；
+ * - S→C 事件分发（订阅制）；
+ * - view 单调递增 seq 防乱序（丢弃过期视图）；
+ * - 本地持久化 token/roomCode（localStorage），支持断线重连。
+ */
+import { io, type Socket } from 'socket.io-client';
+import type { PlayerAction } from '@jiarenpai/shared';
+import type { GameView, RoomSummary, PromptPayload, GameEndSummary } from './view';
+export type { GameView, RoomSummary, PromptPayload, GameEndSummary };
+
+/** 服务端地址：开发直连 localhost:3000（或 VITE_SERVER_URL），生产同源 */
+export const SERVER_URL =
+  import.meta.env.VITE_SERVER_URL ?? (import.meta.env.DEV ? 'http://localhost:3000' : window.location.origin);
+
+/** 会话凭证（localStorage 持久化，重连用） */
+export interface Credentials {
+  roomCode: string;
+  playerId: string;
+  token: string;
+  nickname: string;
+}
+
+const STORAGE_KEY = 'jiarenpai_session';
+
+export function loadCredentials(): Credentials | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as Credentials) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCredentials(c: Credentials): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(c));
+}
+
+export function clearCredentials(): void {
+  localStorage.removeItem(STORAGE_KEY);
+}
+
+/** 事件表（socket.io S→C） */
+interface EventMap {
+  hello: { message: string; time: number };
+  roomUpdate: RoomSummary;
+  gameStart: { roomCode: string; players: string[] };
+  view: GameView;
+  prompt: PromptPayload;
+  promptCancelled: { promptId: string };
+  gameEvent: { type: string; data: unknown };
+  gameEnd: GameEndSummary;
+  rematchPrompt: { fromPlayerId: string };
+  error: { code?: string; message: string };
+}
+
+type Handler<T> = (payload: T) => void;
+
+export class GameClient {
+  private socket: Socket | null = null;
+  private handlers = new Map<keyof EventMap, Set<Handler<never>>>();
+  private lastViewSeq = 0;
+  private creds: Credentials | null = null;
+
+  /** 当前连接状态 */
+  connected = false;
+
+  on<K extends keyof EventMap>(event: K, handler: Handler<EventMap[K]>): () => void {
+    let set = this.handlers.get(event);
+    if (!set) {
+      set = new Set();
+      this.handlers.set(event, set);
+    }
+    set.add(handler as Handler<never>);
+    return () => set!.delete(handler as Handler<never>);
+  }
+
+  private emitLocal<K extends keyof EventMap>(event: K, payload: EventMap[K]): void {
+    const set = this.handlers.get(event);
+    if (set) for (const h of set) (h as Handler<EventMap[K]>)(payload);
+  }
+
+  connect(): Promise<void> {
+    if (this.socket?.connected) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      this.socket = io(SERVER_URL, { transports: ['websocket'] });
+      const s = this.socket;
+      s.on('connect', () => {
+        this.connected = true;
+        resolve();
+      });
+      s.on('connect_error', (err: Error) => {
+        if (!this.connected) reject(err);
+      });
+      s.on('disconnect', () => {
+        this.connected = false;
+      });
+      for (const event of Object.keys(EventMapShape) as (keyof EventMap)[]) {
+        s.on(event, (payload: EventMap[typeof event]) => {
+          // view 单调 seq 防乱序：过期视图直接丢弃
+          if (event === 'view') {
+            const view = payload as GameView;
+            if (view.seq <= this.lastViewSeq) return;
+            this.lastViewSeq = view.seq;
+          }
+          this.emitLocal(event, payload);
+        });
+      }
+    });
+  }
+
+  disconnect(): void {
+    this.socket?.disconnect();
+    this.socket = null;
+    this.connected = false;
+  }
+
+  /** 带 ack 的请求（8s 超时兜底） */
+  private request<T>(event: string, msg: Record<string, unknown> = {}): Promise<T> {
+    return new Promise((resolve, reject) => {
+      if (!this.socket?.connected) {
+        reject(new Error('未连接服务端'));
+        return;
+      }
+      const timer = setTimeout(() => reject(new Error(`${event} 请求超时`)), 8000);
+      this.socket.emit(event, msg, (r: unknown) => {
+        clearTimeout(timer);
+        resolve(r as T);
+      });
+    });
+  }
+
+  /** 建房 */
+  async createRoom(nickname: string, maxPlayers: number): Promise<Credentials> {
+    const r = await this.request<{ roomCode: string; playerId: string; token: string; error?: string }>('createRoom', {
+      nickname,
+      maxPlayers,
+    });
+    if (r.error) throw new Error(r.error);
+    this.creds = { roomCode: r.roomCode, playerId: r.playerId, token: r.token, nickname };
+    saveCredentials(this.creds);
+    return this.creds;
+  }
+
+  /** 加入房间 */
+  async joinRoom(roomCode: string, nickname: string): Promise<Credentials> {
+    const r = await this.request<{ roomCode: string; playerId: string; token: string; error?: string }>('join', {
+      roomCode,
+      nickname,
+    });
+    if (r.error) throw new Error(r.error);
+    this.creds = { roomCode, playerId: r.playerId, token: r.token, nickname };
+    saveCredentials(this.creds);
+    return this.creds;
+  }
+
+  /** 断线重连（凭 token） */
+  async reconnect(): Promise<{ room: RoomSummary; view: GameView | null }> {
+    const creds = this.creds ?? loadCredentials();
+    if (!creds) throw new Error('无本地会话');
+    this.creds = creds;
+    const r = await this.request<{ room: RoomSummary; view: GameView | null; error?: string }>('reconnect', {
+      roomCode: creds.roomCode,
+      token: creds.token,
+    });
+    if (r.error) throw new Error(r.error);
+    if (r.view && r.view.seq > this.lastViewSeq) this.lastViewSeq = r.view.seq;
+    return { room: r.room, view: r.view };
+  }
+
+  setReady(ready: boolean): void {
+    void this.request('ready', { ready });
+  }
+
+  async startGame(config?: { responseTimeoutMs?: number; playPhaseTimeoutMs?: number | null }): Promise<{ error?: string }> {
+    return this.request('start', { config });
+  }
+
+  submitAction(promptId: string, action: PlayerAction): void {
+    this.socket?.emit('action', { promptId, action }, () => {});
+  }
+
+  rematch(): Promise<{ error?: string; started?: boolean }> {
+    return this.request('rematch');
+  }
+}
+
+const EventMapShape: Record<keyof EventMap, true> = {
+  hello: true,
+  roomUpdate: true,
+  gameStart: true,
+  view: true,
+  prompt: true,
+  promptCancelled: true,
+  gameEvent: true,
+  gameEnd: true,
+  rematchPrompt: true,
+  error: true,
+};
+
+/** 全局单例 */
+export const client = new GameClient();

@@ -1,13 +1,113 @@
-import { getAllCharacters, getAllCardSpecs } from '@jiarenpai/shared';
+/**
+ * 家人牌客户端入口：屏幕路由 + 服务端事件绑定。
+ *
+ * 屏幕流（设计文档 §6.1）：大厅 → 房间 → 选角 → 对局 → 结算（再来一局）。
+ */
+import './style.css';
+import { client, type PromptPayload } from './net/client';
+import type { GameView } from './net/view';
+import { getState, setState, subscribe } from './state';
+import { renderLobby } from './screens/LobbyScreen';
+import { renderRoom } from './screens/RoomScreen';
+import { renderGame } from './screens/GameScreen';
+import { renderCharacterSelect } from './screens/CharacterSelectScreen';
+import { renderEnd } from './screens/EndScreen';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
-app.innerHTML = `
-  <style>
-    body { font-family: system-ui, sans-serif; background: #1a2a1a; color: #e8e8e8; }
-    #app { max-width: 720px; margin: 40px auto; padding: 24px; }
-    h1 { color: #7ec850; }
-  </style>
-  <h1>家人牌 · 网页版</h1>
-  <p>角色：${getAllCharacters().length} 名</p>
-  <p>卡牌：${getAllCardSpecs().length} 张</p>
-`;
+
+/** 全局样式 */
+document.head.insertAdjacentHTML(
+  'beforeend',
+  `<style>
+    * { margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, 'PingFang SC', sans-serif; background: #141c12; color: #e8e8e8; min-height: 100vh; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-thumb { background: #3a4d36; border-radius: 3px; }
+    .conn-banner { position: fixed; top: 0; left: 0; right: 0; background: #7a5c00; color: #ffd97a; text-align: center; font-size: 12px; padding: 4px; z-index: 999; }
+  </style>`,
+);
+
+// ─────────────────────────── 服务端事件 → 状态 ───────────────────────────
+
+client.on('roomUpdate', (room) => {
+  const st = getState();
+  setState({ room });
+  if (st.screen === 'room') renderRoom(app, room);
+});
+
+client.on('gameStart', () => {
+  setState({ screen: 'game', view: null, prompt: null, gameEnd: null });
+});
+
+client.on('view', (view: GameView) => {
+  setState({ view });
+  if (getState().screen === 'game') renderGame(app);
+});
+
+client.on('prompt', (prompt: PromptPayload) => {
+  // 选角提示 → 独立屏；其余提示进对局屏提示条
+  if (prompt.kind === 'choose_character') {
+    setState({ screen: 'characterSelect', prompt, promptDeadlineAt: prompt.deadlineAt });
+    const isLord = getState().view?.players.find((p) => p.playerId === getState().myPlayerId)?.isLord ?? false;
+    renderCharacterSelect(app, prompt, isLord);
+    return;
+  }
+  setState({ prompt, promptDeadlineAt: prompt.deadlineAt });
+  if (getState().screen === 'game') renderGame(app);
+});
+
+client.on('promptCancelled', ({ promptId }) => {
+  if (getState().prompt?.promptId === promptId) setState({ prompt: null, promptDeadlineAt: null });
+});
+
+client.on('gameEnd', (summary) => {
+  setState({ screen: 'end', gameEnd: summary, prompt: null, promptDeadlineAt: null });
+});
+
+client.on('rematchPrompt', ({ fromPlayerId }) => {
+  if (getState().screen !== 'end') return;
+  const me = getState().myPlayerId;
+  if (me && me !== fromPlayerId) {
+    const tip = app.querySelector('#waitTip');
+    if (tip) tip.textContent = '房主请求再来一局，请点击「再来一局」确认';
+  }
+});
+
+client.on('error', ({ message }) => {
+  console.error('[服务端错误]', message);
+});
+
+// 断线提示
+client.on('hello', () => {
+  document.querySelector('.conn-banner')?.remove();
+});
+
+// ─────────────────────────── 渲染循环 ───────────────────────────
+
+function render(): void {
+  const st = getState();
+  switch (st.screen) {
+    case 'room':
+      if (st.room) renderRoom(app, st.room);
+      break;
+    case 'characterSelect':
+      // 由 prompt 事件直接渲染
+      break;
+    case 'game':
+      if (st.view) renderGame(app);
+      break;
+    case 'end':
+      if (st.gameEnd) renderEnd(app, st.gameEnd, st.room);
+      break;
+    case 'lobby':
+    default:
+      renderLobby(app);
+  }
+}
+
+subscribe((st) => {
+  // 屏幕切换时整体重绘；对局中由事件直接重绘避免闪烁
+  if (st.screen === 'lobby' || st.screen === 'end') render();
+});
+
+render();

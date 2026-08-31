@@ -1,0 +1,11 @@
+/* 全局基础样式（屏幕内样式由各屏组件内联注入） */
+* {
+  margin: 0;
+  padding: 0;
+}
+body {
+  font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: #141c12;
+  color: #e8e8e8;
+  min-height: 100vh;
+}
