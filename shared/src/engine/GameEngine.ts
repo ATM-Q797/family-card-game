@@ -463,8 +463,11 @@ export class GameEngine implements EngineHost {
   // ─────────────────────────── 角色选择与发牌 ───────────────────────────
 
   private async characterSelection(): Promise<void> {
-    for (const p of this.state.players) {
-      const candidates = getRandomCharacters(3, () => this.rng.next());
+    // 选角顺序：主公先公开选，其余按座位顺序；已选角色从候选池排除（不重复）
+    const ordered = [...this.state.players].sort((a, b) => Number(b.isLord) - Number(a.isLord));
+    const taken = new Set<string>();
+    for (const p of ordered) {
+      const candidates = getRandomCharacters(3, () => this.rng.next(), taken);
       const act = await this.input.request({
         requestId: nextRequestId(),
         playerId: p.playerId,
@@ -492,6 +495,7 @@ export class GameEngine implements EngineHost {
           ? (candidates.find((c) => c.characterId === act.characterId) ?? candidates[0])
           : candidates[0];
       if (!chosen) throw new Error(`角色选择失败: ${p.playerName}`);
+      taken.add(chosen.characterId); // 已选角色不再出现在后续玩家候选中
       p.character = chosen;
       p.hpMax = chosen.hpMax + (p.isLord ? 1 : 0);
       p.hpCurrent = p.hpMax;

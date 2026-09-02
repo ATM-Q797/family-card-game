@@ -35,8 +35,13 @@ export function getCharacterById(characterId: string): ICharacter | undefined {
   return spec ? createCharacter(spec) : undefined;
 }
 
-/** 随机抽取 N 名角色（不重复；供"三选一"使用） */
-export function getRandomCharacters(count: number, random: () => number = Math.random): ICharacter[] {
-  const shuffled = shuffle(GENERATED_CHARACTERS, random);
+/** 随机抽取 N 名角色（不重复；供"三选一"使用；exclude：已被选走的角色，候选中不再出现） */
+export function getRandomCharacters(
+  count: number,
+  random: () => number = Math.random,
+  exclude: ReadonlySet<string> = new Set(),
+): ICharacter[] {
+  const pool = GENERATED_CHARACTERS.filter((c) => !exclude.has(c.characterId));
+  const shuffled = shuffle(pool, random);
   return shuffled.slice(0, Math.max(0, Math.min(count, shuffled.length))).map(createCharacter);
 }
