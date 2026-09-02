@@ -137,7 +137,7 @@ export function renderGame(root: HTMLElement): void {
           </div>
         </div>
         <div class="skill-bar" id="skillBar">点技能名查看说明</div>
-        <div class="hand" id="hand">
+        <div class="hand" id="hand" data-hand-hash="${(me.handCards ?? []).map((c) => c.cardId).join(',')}">
           ${(me.handCards ?? []).map((c) => cardHtml(c.cardId, c.name, c.suit, c.number)).join('')}
         </div>
       </div>
@@ -169,27 +169,83 @@ export function renderGameBoard(root: HTMLElement): void {
     renderGame(root);
     return;
   }
-  // 保存提示条当前 DOM（含事件绑定），整屏重建后原样放回
-  const promptbarHtml = root.querySelector('#promptbar')?.outerHTML ?? '';
-  renderGame(root);
-  if (promptbarHtml) {
-    const bar = root.querySelector('#promptbar') as HTMLElement | null;
-    if (bar) {
-      bar.outerHTML = promptbarHtml;
-      // 恢复倒计时（原 DOM 的 rAF 循环已被丢弃，重新按 deadlineAt 续走）
-      const deadline = getState().promptDeadlineAt;
-      const cd = root.querySelector('#cd') as HTMLElement | null;
-      if (cd && deadline) {
-        const tick = () => {
-          const remain = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-          cd.textContent = remain > 0 ? `⏳ ${remain}s` : '';
-          if (remain > 0) setTimeout(tick, 250);
-        };
-        tick();
-      }
-      void prompt;
+
+  // 分区就地更新：不整屏重绘，手牌选中上浮状态天然保留
+  const me = view.players.find((p) => p.playerId === myPlayerId);
+  const others = view.players.filter((p) => p.playerId !== myPlayerId);
+
+  // 1. 顶栏
+  const topbar = root.querySelector('.topbar');
+  if (topbar) {
+    topbar.innerHTML = `<span>回合 ${view.turnNumber} · ${phaseName(view.phase)}</span><span>牌堆 ${view.deckCount} · 弃牌 ${view.discardCount}</span>`;
+  }
+
+  // 2. 对手面板
+  const opp = root.querySelector('.opponents');
+  if (opp) {
+    opp.innerHTML = others.map((p) => playerCard(p, view.currentPlayerId)).join('');
+  }
+
+  // 3. 中央展示区
+  const table = root.querySelector('.table-cards');
+  if (table) {
+    table.innerHTML =
+      view.processingCards.length > 0
+        ? view.processingCards.map((c) => miniCard(c.name, c.suit, c.number, c.cardId)).join('')
+        : view.recentDiscards.map((c) => miniCard(c.name, c.suit, c.number)).join('');
+  }
+  const tableHint = root.querySelector('.table-hint');
+  if (tableHint) {
+    tableHint.textContent =
+      view.processingCards.length > 0 ? '【五谷丰登】亮出的牌 — 点选后确认' : '最近打出的牌';
+  }
+
+  // 4. 日志（尾部变化才滚动）
+  const logs = root.querySelector('#logs') as HTMLElement | null;
+  if (logs) {
+    const html = view.recentLogs.map((l) => escapeHtml(l)).join('<br/>');
+    if (logs.innerHTML !== html) {
+      logs.innerHTML = html;
+      logs.scrollTo({ top: 999999 });
     }
   }
+
+  // 5. 自己面板（技能/装备/血量），手牌按 hash 决定是否重建
+  const meEl = root.querySelector('.me');
+  if (meEl && me) {
+    const head = meEl.querySelector('.me-head');
+    if (head) {
+      head.innerHTML = `
+        <b>${escapeHtml(me.playerName)}</b>
+        <span class="pc-char">${me.characterName ? escapeHtml(me.characterName) : '?'}</span>
+        ${me.isLord ? '<span class="pc-id">主公</span>' : ''}
+        ${me.identity ? `<span class="pc-id">${identityName(me.identity)}</span>` : ''}
+        <span class="hp">${hpBars(me.hpCurrent, me.hpMax)}</span>
+        <div class="my-tags">${me.equipment.map((e) => `<span class="tag">${escapeHtml(e.name)}</span>`).join('')}
+          ${me.judgeCards.map((j) => `<span class="tag" style="color:#ff8a7a">判定:${escapeHtml(j.name)}</span>`).join('')}</div>
+        <div class="skill-tags" id="skillTags">
+          ${(me.characterSkills ?? [])
+            .map((s) => `<button class="skill-btn" data-desc="${escapeHtml(s.description)}" data-skill-id="${escapeHtml(s.skillId)}">【${escapeHtml(s.name)}】</button>`)
+            .join('')}
+        </div>`;
+      // 重绑技能按钮（固定栏位显示说明）
+      const skillBar = root.querySelector('#skillBar');
+      head.querySelectorAll('.skill-btn').forEach((el) => {
+        el.addEventListener('click', () => {
+          if (skillBar) skillBar.textContent = (el as HTMLElement).dataset.desc ?? '';
+        });
+      });
+    }
+    // 手牌：hash 不变则不动（保留选中上浮）；变了才重建
+    const hand = meEl.querySelector('#hand') as HTMLElement | null;
+    const handHash = (me.handCards ?? []).map((c) => c.cardId).join(',');
+    if (hand && hand.dataset.handHash !== handHash) {
+      hand.dataset.handHash = handHash;
+      hand.innerHTML = (me.handCards ?? []).map((c) => cardHtml(c.cardId, c.name, c.suit, c.number)).join('');
+    }
+  }
+
+  void prompt;
 }
 
 /**
