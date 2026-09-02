@@ -16,9 +16,9 @@ export interface ViewPlayer {
   isLord: boolean;
   isAI: boolean;
   alive: boolean;
-  /** 角色名：主公开局亮明；其他玩家死亡或自愿亮明后可见，否则 null */
+  /** 角色名：本作规则角色全员公开 */
   characterName: string | null;
-  /** 已亮明角色的完整技能信息（供 UI 显示），未亮明为 null */
+  /** 角色技能（全员公开，供 UI 显示） */
   characterSkills: { skillId: string; name: string; description: string }[] | null;
   hpMax: number;
   hpCurrent: number;
@@ -82,14 +82,9 @@ export function getViewForPlayer(state: IGameState, viewOf: string, logTail = 30
       isLord: p.isLord,
       isAI: p.isAI,
       alive: p.alive,
-      characterName:
-        p.isLord || !p.alive || p.characterVisible || p.playerId === viewOf
-          ? (p.character?.name ?? null)
-          : null,
+      characterName: p.character?.name ?? null, // 角色全员公开（本作规则：隐藏的是身份，不是角色）
       characterSkills:
-        p.isLord || !p.alive || p.characterVisible || p.playerId === viewOf
-          ? (p.character?.skills.map((s) => ({ skillId: s.skillId, name: s.name, description: s.description })) ?? null)
-          : null,
+        p.character?.skills.map((s) => ({ skillId: s.skillId, name: s.name, description: s.description })) ?? null,
       hpMax: p.hpMax,
       hpCurrent: p.hpCurrent,
       handCount: p.handCards.length,

@@ -472,7 +472,7 @@ export class GameEngine implements EngineHost {
         requestId: nextRequestId(),
         playerId: p.playerId,
         kind: 'choose_character',
-        text: p.isLord ? '你是主公！请公开选择你的角色' : '请选择你的角色（仅自己可见）',
+        text: p.isLord ? '你是主公！请先公开选择你的角色' : '请选择你的角色（选择后全员可见）',
         options: candidates.map((c) => ({ id: c.characterId, text: `${c.name}（${c.hpMax}血）` })),
         deadlineMs: 60_000, // 决策 #12：选角 60s 超时自动选第一项
         onTimeout: 'decline',
@@ -499,7 +499,7 @@ export class GameEngine implements EngineHost {
       p.character = chosen;
       p.hpMax = chosen.hpMax + (p.isLord ? 1 : 0);
       p.hpCurrent = p.hpMax;
-      this.announce(`${p.playerName} 选择了【${chosen.name}】${p.isLord ? '（主公，公开）' : ''}`);
+      this.announce(`${p.playerName}（${identityName(p.identity.identityType)}）选择了【${chosen.name}】`);
     }
   }
 
