@@ -659,8 +659,10 @@ export class GameEngine implements EngineHost {
       case 'guochai':
       case 'juedou':
       case 'bingliang':
-      case 'shandian':
         return needTarget(`${card.name}需要选择一名目标`);
+      case 'shandian':
+        // 闪电：直接放入自己判定区，无需目标（判定失败自动流转下家）
+        return { ok: true };
       default:
         return { ok: false, reason: '无效锦囊' };
     }
@@ -1092,7 +1094,8 @@ export class GameEngine implements EngineHost {
     act: Extract<PlayerAction, { type: 'play_card' }>,
   ): Promise<void> {
     if (await this.wuxieCancelled(card)) return;
-    const targetId = act.targets[0];
+    // 闪电：无需目标，直接放入自己判定区（判定失败自动流转下家）
+    const targetId = asSubType === 'shandian' ? player.playerId : act.targets[0];
     if (!targetId) {
       this.moveCardToDiscard(card);
       return;

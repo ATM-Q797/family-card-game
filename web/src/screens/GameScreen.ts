@@ -154,6 +154,58 @@ export function renderGame(root: HTMLElement): void {
   renderPrompt(root, prompt, view);
 }
 
+/**
+ * 只更新棋盘区域（顶栏/对手/中央/日志/自己面板）——不重建提示条。
+ * 技能流程（如新闻学大佬）会在提示条的多步请求间推送多条日志视图，
+ * 若整屏重绘会销毁提示条 DOM 导致点击无响应。
+ */
+export function renderGameBoard(root: HTMLElement): void {
+  const { view, prompt, myPlayerId } = getState();
+  if (!view || !myPlayerId) return;
+  const board = root.querySelector('.game');
+  if (!board) {
+    renderGame(root);
+    return;
+  }
+  // 保存提示条当前 DOM（含事件绑定），整屏重建后原样放回
+  const promptbarHtml = root.querySelector('#promptbar')?.outerHTML ?? '';
+  renderGame(root);
+  if (promptbarHtml) {
+    const bar = root.querySelector('#promptbar') as HTMLElement | null;
+    if (bar) {
+      bar.outerHTML = promptbarHtml;
+      // 恢复倒计时（原 DOM 的 rAF 循环已被丢弃，重新按 deadlineAt 续走）
+      const deadline = getState().promptDeadlineAt;
+      const cd = root.querySelector('#cd') as HTMLElement | null;
+      if (cd && deadline) {
+        const tick = () => {
+          const remain = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+          cd.textContent = remain > 0 ? `⏳ ${remain}s` : '';
+          if (remain > 0) setTimeout(tick, 250);
+        };
+        tick();
+      }
+      void prompt;
+    }
+  }
+}
+
+/**
+ * 只更新提示条（prompt 变化时调用）。
+ * 手牌等棋盘内容不动，用户当前的选择状态（若 UI 支持）不丢。
+ */
+export function renderGamePromptOnly(root: HTMLElement): void {
+  const { prompt, view } = getState();
+  if (!view) return;
+  const bar = root.querySelector('#promptbar') as HTMLElement | null;
+  if (!bar) {
+    renderGame(root);
+    return;
+  }
+  // 重渲染提示条内容（renderPrompt 的挂载点即 #promptbar）
+  renderPrompt(root, prompt, view);
+}
+
 function phaseName(phase: string): string {
   return (
     { prepare: '准备阶段', judge: '判定阶段', draw: '摸牌阶段', play: '出牌阶段', discard: '弃牌阶段', end: '结束阶段' }[phase] ??
@@ -164,8 +216,7 @@ function phaseName(phase: string): string {
 /** 按牌名推断是否需要目标（客户端展示辅助；校验仍以服务端为准） */
 function guessTargetType(name: string): string {
   const map: Record<string, string> = {
-    杀: 'sha', 顺手牵羊: 'shunshou', 过河拆桥: 'guochai', 决斗: 'juedou',
-    乐不思蜀: 'le', 兵粮寸断: 'bingliang', 闪电: 'shandian',
+    杀: 'sha', 顺手牵羊: 'shunshou', 过河拆桥: 'guochai', 决斗: 'juedou', 乐不思蜀: 'le', 兵粮寸断: 'bingliang',
   };
   return map[name] ?? 'auto';
 }
@@ -240,8 +291,8 @@ function renderPrompt(root: HTMLElement, prompt: PromptPayload | null, view: Gam
         <span id="playHint" style="align-self:center;color:#9ab89a;font-size:13px"></span>
       </div>
     `;
-    // 需要目标的牌（与服务端 validateJinang/杀校验一致）
-    const TARGETED = new Set(['sha', 'shunshou', 'guochai', 'juedou', 'le', 'bingliang', 'shandian']);
+    // 需要目标的牌（与服务端 validateJinang/杀校验一致；闪电/桃/装备/AOE 无需目标）
+    const TARGETED = new Set(['sha', 'shunshou', 'guochai', 'juedou', 'le', 'bingliang']);
     let selectedCardId: string | null = null;
     let selectedTargetId: string | null = null;
     const btnPlay = bar.querySelector('#btnPlay') as HTMLButtonElement;

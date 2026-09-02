@@ -9,7 +9,7 @@ import type { GameView } from './net/view';
 import { getState, setState, subscribe } from './state';
 import { renderLobby } from './screens/LobbyScreen';
 import { renderRoom } from './screens/RoomScreen';
-import { renderGame } from './screens/GameScreen';
+import { renderGame, renderGameBoard, renderGamePromptOnly } from './screens/GameScreen';
 import { renderCharacterSelect } from './screens/CharacterSelectScreen';
 import { renderEnd } from './screens/EndScreen';
 
@@ -52,7 +52,7 @@ client.on('view', (view: GameView) => {
       return;
     }
   }
-  if (st.screen === 'game') renderGame(app);
+  if (st.screen === 'game') renderGameBoard(app); // 只更新棋盘（不重建提示条，避免吞点击）
 });
 
 client.on('prompt', (prompt: PromptPayload) => {
@@ -63,7 +63,13 @@ client.on('prompt', (prompt: PromptPayload) => {
     return;
   }
   setState({ prompt, promptDeadlineAt: prompt.deadlineAt });
-  if (getState().screen === 'game') renderGame(app);
+  if (getState().screen !== 'game') return;
+  // 若对局屏还没渲染（首个 prompt 先于 view 到达），先整屏渲染
+  if (!app.querySelector('.game')) {
+    renderGame(app);
+    return;
+  }
+  renderGamePromptOnly(app); // 只更新提示条（保留手牌选择状态与事件绑定）
 });
 
 client.on('promptCancelled', ({ promptId }) => {
