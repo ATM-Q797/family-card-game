@@ -217,8 +217,11 @@ export class GameClient {
     return this.request('start', { config });
   }
 
-  submitAction(promptId: string, action: PlayerAction): void {
-    this.socket?.emit('action', { promptId, action }, () => {});
+  submitAction(promptId: string, action: PlayerAction, onAck?: (err?: string) => void): void {
+    this.socket?.emit('action', { promptId, action }, (r: unknown) => {
+      const err = (r as { error?: string } | undefined)?.error;
+      onAck?.(err);
+    });
   }
 
   rematch(): Promise<{ error?: string; started?: boolean }> {

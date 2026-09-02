@@ -269,6 +269,22 @@ function miniCard(name: string, suit: string, number: number): string {
   `;
 }
 
+/** 提交动作并本地确认：立即清提示条（防止确认框挂起重影），ack 失败则回滚提示 */
+function submitAndClear(prompt: PromptPayload, action: Parameters<typeof client.submitAction>[1], bar: HTMLElement): void {
+  const prevHtml = bar.innerHTML;
+  bar.innerHTML = `<div class="prompt-text" style="color:#a8d08d">✓ 已确认（${escapeHtml(action.type === 'respond' ? String(action.option) : action.type)}），等待结算…</div>`;
+  client.submitAction(prompt.promptId, action, (err) => {
+    if (err) {
+      // 提交失败（提示已超时/不存在等）：恢复提示条并显示错误
+      bar.innerHTML = prevHtml;
+      const errEl = document.createElement('div');
+      errEl.style.cssText = 'color:#ff8a7a;font-size:12px';
+      errEl.textContent = err;
+      bar.appendChild(errEl);
+    }
+  });
+}
+
 /** 提示条：倒计时 + 选项/出牌/选人交互 */
 function renderPrompt(root: HTMLElement, prompt: PromptPayload | null, view: GameView): void {
   const bar = root.querySelector('#promptbar') as HTMLElement;
@@ -341,20 +357,15 @@ function renderPrompt(root: HTMLElement, prompt: PromptPayload | null, view: Gam
         hint.textContent = '⚠ 该牌需要选择目标玩家';
         return;
       }
-      client.submitAction(prompt.promptId, {
-        type: 'play_card',
-        cardId: selectedCardId,
-        targets: needsTarget && selectedTargetId ? [selectedTargetId] : [],
-      });
-      // 提交后立刻清理选择状态（出牌非法时服务端会广播原因到日志区）
+      const act = { type: 'play_card' as const, cardId: selectedCardId, targets: needsTarget && selectedTargetId ? [selectedTargetId] : [] };
       selectedCardId = null;
       selectedTargetId = null;
       hint.textContent = '';
       root.querySelectorAll('.cardv').forEach((c) => c.classList.remove('selected'));
-      refresh();
+      submitAndClear(prompt, act, bar);
     });
     bar.querySelector('#btnEndPlay')?.addEventListener('click', () => {
-      client.submitAction(prompt.promptId, { type: 'end_play' });
+      submitAndClear(prompt, { type: 'end_play' }, bar);
     });
   } else if (prompt.options && prompt.options.length > 0) {
     // 选项类（respond/skill_choice/choose_character 等）
@@ -371,7 +382,7 @@ function renderPrompt(root: HTMLElement, prompt: PromptPayload | null, view: Gam
     `;
     bar.querySelectorAll('button[data-opt]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        client.submitAction(prompt.promptId, { type: 'respond', option: (btn as HTMLElement).dataset.opt ?? 'decline' });
+        submitAndClear(prompt, { type: 'respond', option: (btn as HTMLElement).dataset.opt ?? 'decline' }, bar);
       });
     });
   } else if (prompt.cardChoices && prompt.cardChoices.length > 0) {
@@ -399,7 +410,7 @@ function renderPrompt(root: HTMLElement, prompt: PromptPayload | null, view: Gam
       });
     });
     bar.querySelector('#btnConfirmCards')?.addEventListener('click', () => {
-      client.submitAction(prompt.promptId, { type: 'choose_cards', cardIds: [...picked] });
+      submitAndClear(prompt, { type: 'choose_cards', cardIds: [...picked] }, bar);
     });
   } else if (prompt.playerChoices && prompt.playerChoices.length > 0) {
     // 选人类：点对手面板
@@ -412,7 +423,7 @@ function renderPrompt(root: HTMLElement, prompt: PromptPayload | null, view: Gam
         const idx = [...(el.parentElement?.children ?? [])].indexOf(el);
         const target = view.players.filter((p) => p.playerId !== myPlayerId)[idx];
         if (!target || !prompt.playerChoices?.includes(target.playerId)) return;
-        client.submitAction(prompt.promptId, { type: 'choose_player', playerId: target.playerId });
+        submitAndClear(prompt, { type: 'choose_player', playerId: target.playerId }, bar);
       });
     });
   } else {
