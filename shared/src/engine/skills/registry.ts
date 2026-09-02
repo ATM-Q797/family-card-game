@@ -765,11 +765,16 @@ const ahuaS1: SkillDefinition = {
       }
       const isRed = isRedSuit(judge.suit);
       const guessedRed = guess.option === 'red';
+      const suitName = judge.suit === 'spade' ? '黑桃' : judge.suit === 'heart' ? '红桃' : judge.suit === 'club' ? '梅花' : '方块';
+      const guessedName = guessedRed ? '红色' : '黑色';
+      // 私密日志：判定花色仅猜色者本人可见（防止他人靠日志窃听花色流）
+      host.announce(`${g.playerName} 的判定牌是【${suitName}】（发癫）`, { visibleTo: [g.playerId] });
       if (isRed === guessedRed) {
-        host.announce(`${g.playerName} 猜对了（${judge.suit}）`);
+        // 公开日志：只报对错，不报花色
+        host.announce(`${g.playerName} 猜对了（发癫）`);
         continue;
       }
-      host.announce(`${g.playerName} 猜错了（实际是 ${judge.suit}），扣 1 点体力（发癫）`);
+      host.announce(`${g.playerName} 猜错了（TA 猜的是${guessedName}），扣 1 点体力（发癫）`);
       await host.dealDamage(p.playerId, g.playerId, 1, { isBasic: true, isNormalAttack: true });
       return; // 先猜错者扣血，流程结束
     }

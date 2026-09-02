@@ -81,10 +81,12 @@ export class GameEngine implements EngineHost {
 
   announce(text: string, meta?: Record<string, unknown>): void {
     const line = meta?.type ? `[${meta.type}] ${text}` : text;
-    this.state.logs.push(line);
+    // 可见性：visibleTo 缺省 = 全员可见；指定 playerId 数组 = 仅这些玩家的视图/日志包含此条
+    const visibleTo = (meta?.visibleTo as string[] | undefined) ?? null;
+    this.state.logs.push(visibleTo ? { text: line, visibleTo } : line);
     // 内存保护：日志只保留最近 500 条（超时托管全弃牌的对局可能极长）
     if (this.state.logs.length > 500) this.state.logs.splice(0, this.state.logs.length - 400);
-    this.input.announce(line, meta);
+    this.input.announce(line, { ...meta, visibleTo });
   }
 
   async drawCards(playerId: string, n: number): Promise<void> {

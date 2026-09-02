@@ -122,7 +122,8 @@ export interface IGameState {
   winnerCamp: CampType | null;
   winnerDescription: string;
   /** 对局日志（服务端记录，随 view 广播） */
-  logs: string[];
+  /** 对局日志（含定向条目：{ text, visibleTo } 仅指定玩家可见；视图按玩家过滤） */
+  logs: (string | { text: string; visibleTo: string[] })[];
 }
 
 /** 房间/对局配置 */

@@ -109,7 +109,9 @@ export function getViewForPlayer(state: IGameState, viewOf: string, logTail = 30
     winnerCamp: state.winnerCamp,
     winnerDescription: state.winnerDescription,
     players,
-    recentLogs: state.logs.slice(-logTail),
+    recentLogs: (state.logs.slice(-logTail) as (string | { text: string; visibleTo: string[] })[])
+      .filter((l) => typeof l === 'string' || l.visibleTo.includes(viewOf))
+      .map((l) => (typeof l === 'string' ? l : l.text)),
     // 最近 6 张进弃牌堆的牌（打出/弃置展示）
     recentDiscards: state.discardCards.slice(-6).map((c) => ({ cardId: c.cardId, name: c.name, suit: c.suit, number: c.number })),
     // 处理区（五谷丰登亮出的待选牌）

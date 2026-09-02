@@ -405,6 +405,12 @@ export class RoomManager {
 
   /** 引擎日志 → gameEvent 广播 + 视图刷新 */
   onEngineLog(roomCode: string, line: string, meta?: Record<string, unknown>): void {
+    const visibleTo = meta?.visibleTo as string[] | undefined;
+    if (visibleTo && visibleTo.length > 0) {
+      // 定向日志：仅发给可见玩家（猜色结果等私密信息不进公共频道）
+      for (const pid of visibleTo) this.host.sendTo(roomCode, pid, 'gameEvent', { type: 'log', data: { line, meta } });
+      return;
+    }
     this.host.broadcastGameEvent(roomCode, { type: 'log', data: { line, meta } });
     this.broadcastViews(roomCode);
   }

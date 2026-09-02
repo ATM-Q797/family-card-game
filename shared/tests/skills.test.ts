@@ -508,7 +508,7 @@ describe('阿花·发癫（猜颜色判定）', () => {
     });
     respondOnce(fx, 'skill_choice', 0, 'red'); // 阿花猜红色
     await fx.engine.run();
-    expect(fx.state.logs.some((l) => l.includes('猜错了'))).toBe(true);
+    expect(fx.state.logs.some((l) => (typeof l === 'string' ? l : l.text).includes('猜错了'))).toBe(true);
     expect(fx.at(0).hpCurrent).toBe(fx.at(0).hpMax - 1); // 猜错扣 1 血
   });
 });

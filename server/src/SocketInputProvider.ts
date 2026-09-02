@@ -151,6 +151,7 @@ export class SocketInputProvider implements InputProvider {
   }
 
   announce(text: string, meta?: Record<string, unknown>): void {
+    // visibleTo：定向日志（仅指定玩家可见），gateway 据此单发而非全房广播
     this.options.onAnnounce?.(text, meta);
   }
 
