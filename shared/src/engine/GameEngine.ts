@@ -499,7 +499,7 @@ export class GameEngine implements EngineHost {
       p.character = chosen;
       p.hpMax = chosen.hpMax + (p.isLord ? 1 : 0);
       p.hpCurrent = p.hpMax;
-      this.announce(`${p.playerName}（${identityName(p.identity.identityType)}）选择了【${chosen.name}】`);
+      this.announce(`${p.playerName} 选择了【${chosen.name}】`); // 身份是隐藏信息，公告不得带身份
     }
   }
 
