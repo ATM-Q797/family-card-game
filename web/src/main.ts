@@ -4,7 +4,7 @@
  * 屏幕流（设计文档 §6.1）：大厅 → 房间 → 选角 → 对局 → 结算（再来一局）。
  */
 import './style.css';
-import { client, type PromptPayload } from './net/client';
+import { client, clearCredentials, type PromptPayload } from './net/client';
 import type { GameView } from './net/view';
 import { getState, setState, subscribe } from './state';
 import { renderLobby } from './screens/LobbyScreen';
@@ -33,6 +33,12 @@ client.on('roomUpdate', (room) => {
   const st = getState();
   setState({ room });
   if (st.screen === 'room') renderRoom(app, room);
+});
+
+client.on('roomDissolved', () => {
+  // 房主退出解散房间，或对局结束后房间关闭 → 全员回大厅
+  clearCredentials();
+  setState({ screen: 'lobby', room: null, myPlayerId: null, view: null, prompt: null, gameEnd: null });
 });
 
 client.on('gameStart', () => {

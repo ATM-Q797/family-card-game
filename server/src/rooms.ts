@@ -160,6 +160,24 @@ export class RoomManager {
     return { room, seat };
   }
 
+  /** 退出房间（仅大厅阶段；房主退出则房间解散；开局后不可退出，走断线托管） */
+  leaveRoom(roomCode: string, playerId: string): { error?: string; dissolved?: boolean } {
+    const room = this.rooms.get(roomCode.toUpperCase());
+    if (!room) return { error: '房间不存在' };
+    if (room.phase !== 'lobby') return { error: '对局已开始，无法退出' };
+    const idx = room.seats.findIndex((s) => s.playerId === playerId);
+    if (idx < 0) return { error: '不在此房间' };
+    room.seats.splice(idx, 1);
+    room.config.playerCount = room.seats.length;
+    if (room.seats.length === 0 || room.hostPlayerId === playerId) {
+      this.rooms.delete(room.roomCode); // 房主退出 → 房间解散
+      this.host.broadcastRoom(room.roomCode, 'roomDissolved', { roomCode: room.roomCode });
+      return { dissolved: true };
+    }
+    this.host.broadcastRoom(room.roomCode, 'roomUpdate', this.roomSummary(room));
+    return {};
+  }
+
   /** 断线：标记托管，5 分钟宽限。staleSocketIds：已知被重连取代的旧 socket.id（避免误标离线） */
   markDisconnected(socketId: string, staleSocketIds: Set<string> = new Set()): void {
     if (staleSocketIds.has(socketId)) return; // 该 socket 已被重连的新连接取代

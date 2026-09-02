@@ -65,6 +65,7 @@ export function loadLastRoom(): string | null {
 interface EventMap {
   hello: { message: string; time: number };
   roomUpdate: RoomSummary;
+  roomDissolved: { roomCode: string };
   gameStart: { roomCode: string; players: string[] };
   view: GameView;
   prompt: PromptPayload;
@@ -227,11 +228,17 @@ export class GameClient {
   rematch(): Promise<{ error?: string; started?: boolean }> {
     return this.request('rematch');
   }
+
+  /** 退出房间（大厅阶段）；返回后需清本地凭据 */
+  leaveRoom(): Promise<{ error?: string; dissolved?: boolean }> {
+    return this.request('leave', {});
+  }
 }
 
 const EventMapShape: Record<keyof EventMap, true> = {
   hello: true,
   roomUpdate: true,
+  roomDissolved: true,
   gameStart: true,
   view: true,
   prompt: true,

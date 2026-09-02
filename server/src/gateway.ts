@@ -77,6 +77,18 @@ export function attachGateway(io: Server): RoomManager {
       host.broadcastRoom(roomCode, 'roomUpdate', manager.roomSummary(result.room));
     });
 
+    /** 退出房间（大厅阶段；房主退出=解散） */
+    socket.on('leave', (_msg: unknown, ack?: (r: unknown) => void) => {
+      const s = sessions.get(socket.id);
+      if (!s) return ack?.({});
+      sessions.delete(socket.id);
+      socket.leave(s.roomCode);
+      const r = manager.leaveRoom(s.roomCode, s.playerId);
+      ack?.(r);
+      // 房间解散时全员（含发起者）收 roomDissolved；普通退出已广播 roomUpdate
+      if (r.dissolved) host.broadcastRoom(s.roomCode, 'roomDissolved', { roomCode: s.roomCode });
+    });
+
     /** 断线重连 */
     socket.on('reconnect', (msg: { roomCode?: string; token?: string }, ack?: (r: unknown) => void) => {
       const roomCode = (msg.roomCode ?? '').trim().toUpperCase();

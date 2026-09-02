@@ -2,6 +2,7 @@
  * 房间屏：座位列表 / 准备 / 房主配置与开局 / 房码分享。
  */
 import { client, type RoomSummary } from '../net/client';
+import { clearCredentials } from '../net/client';
 import { setState, getState } from '../state';
 
 export function renderRoom(root: HTMLElement, room: RoomSummary): void {
@@ -32,6 +33,10 @@ export function renderRoom(root: HTMLElement, room: RoomSummary): void {
       .btn-secondary { background: transparent; border: 1px solid #3a4d36 !important; color: #9ab89a; }
       .wait-tip { text-align: center; color: #9ab89a; font-size: 14px; padding: 12px; }
       .copied { color: #7ec850 !important; }
+      .leave-btn { width: 100%; margin-top: 4px; background: transparent; border: 1px solid #3a4d36; color: #9ab89a; border-radius: 10px; padding: 10px; font-size: 14px; cursor: pointer; }
+      .leave-btn:hover { color: #ff8a7a; border-color: #ff8a7a; }
+      .cfg-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 14px; color: #c8e0b8; }
+      .cfg-row select { background: #182218; color: #e8e8e8; border: 1px solid #3a4d36; border-radius: 8px; padding: 8px; font-size: 14px; }
     </style>
     <div class="room">
       <div class="code-box" id="codeBox" title="点击复制房间码">
@@ -59,6 +64,7 @@ export function renderRoom(root: HTMLElement, room: RoomSummary): void {
           .join('')}
       </div>
       <div class="actions" id="actions"></div>
+      <button class="leave-btn" id="btnLeave">← 返回大厅</button>
     </div>
   `;
 
@@ -81,29 +87,37 @@ export function renderRoom(root: HTMLElement, room: RoomSummary): void {
   });
 
   const actions = root.querySelector('#actions') as HTMLElement;
-  if (isHost && me && !me.ready) {
-    // 房主也需要准备（修复：此前房主无准备按钮导致全员准备永远无法满足）
-    actions.innerHTML = `<button class="btn-primary" id="btnReady">准备（房主）</button>`;
-    actions.querySelector('#btnReady')?.addEventListener('click', () => {
-      client.setReady(true);
-    });
-  } else if (isHost) {
+  // 超时秒数选项（响应类提示：出闪/无懈/弃牌等）
+  const timeoutOptions = [10, 15, 20, 30, 45, 60, 90];
+  const curTimeoutSec = Math.round(room.config.responseTimeoutMs / 1000);
+  const hostCfgHtml = isHost
+    ? `<div class="cfg-row"><span>⏱ 出牌外响应超时</span>
+         <select id="cfgTimeout">${timeoutOptions.map((n) => `<option value="${n}" ${n === curTimeoutSec ? 'selected' : ''}>${n} 秒</option>`).join('')}</select>
+       </div>`
+    : '';
+  // 准备按钮：已准备显示"取消准备"（服务端 ready:false 支持取消）
+  if (isHost) {
     actions.innerHTML = `
+      ${hostCfgHtml}
       <button class="btn-primary" id="btnStart" ${room.seats.length < 4 || !allReady ? 'disabled' : ''}>
         ${room.seats.length < 4 ? `等待玩家加入（${room.seats.length}/4）` : allReady ? '开始游戏' : '有玩家未准备'}
       </button>
-      <div class="wait-tip">超时秒数：${Math.round(room.config.responseTimeoutMs / 1000)}s（可在开局时调整）</div>
+      ${me?.ready ? '<button class="btn-secondary" id="btnReady">取消准备</button>' : '<button class="btn-secondary" id="btnReady">准备（房主）</button>'}
     `;
     actions.querySelector('#btnStart')?.addEventListener('click', async () => {
       const btn = actions.querySelector('#btnStart') as HTMLButtonElement;
       btn.disabled = true;
       btn.textContent = '正在开局…';
-      // 默认响应 20s；家庭休闲向可在此加配置入口
-      const r = await client.startGame({ responseTimeoutMs: room.config.responseTimeoutMs ?? 20_000 });
+      const sel = actions.querySelector('#cfgTimeout') as HTMLSelectElement | null;
+      const responseTimeoutMs = (sel ? Number(sel.value) : curTimeoutSec) * 1000;
+      const r = await client.startGame({ responseTimeoutMs });
       if (r.error) {
         btn.disabled = false;
         btn.textContent = r.error;
       }
+    });
+    actions.querySelector('#btnReady')?.addEventListener('click', () => {
+      client.setReady(!me?.ready);
     });
   } else if (me && !me.ready) {
     actions.innerHTML = `<button class="btn-primary" id="btnReady">准备</button>`;
@@ -111,8 +125,28 @@ export function renderRoom(root: HTMLElement, room: RoomSummary): void {
       client.setReady(true);
     });
   } else {
-    actions.innerHTML = `<div class="wait-tip">已准备，等待房主开局…</div>`;
+    actions.innerHTML = `
+      <div class="wait-tip">已准备，等待房主开局…</div>
+      <button class="btn-secondary" id="btnReady">取消准备</button>
+    `;
+    actions.querySelector('#btnReady')?.addEventListener('click', () => {
+      client.setReady(false);
+    });
   }
+
+  // 返回大厅（大厅阶段退出房间；房主退出=房间解散）
+  root.querySelector('#btnLeave')?.addEventListener('click', async () => {
+    const btn = root.querySelector('#btnLeave') as HTMLButtonElement;
+    btn.disabled = true;
+    const r = await client.leaveRoom();
+    clearCredentials(); // 离开即丢弃本地会话（房主解散/普通退出都一样）
+    if (r.error) {
+      btn.disabled = false;
+      btn.textContent = `退出失败：${r.error}`;
+      return;
+    }
+    setState({ screen: 'lobby', room: null, myPlayerId: null });
+  });
 }
 
 function escapeHtml(s: string): string {
