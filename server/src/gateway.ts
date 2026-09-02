@@ -47,7 +47,11 @@ export function attachGateway(io: Server): RoomManager {
       if (!nickname) return ack?.({ error: '昵称不能为空' });
       const { room, playerId, token } = manager.createRoom(nickname, msg.maxPlayers ?? 10);
       const seat = room.seats.find((s) => s.playerId === playerId);
-      if (seat) seat.socketId = socket.id;
+      if (seat) {
+        seat.socketId = socket.id;
+        seat.connected = true; // 建房即在线
+        seat.disconnectedAt = null;
+      }
       sessions.set(socket.id, { roomCode: room.roomCode, playerId });
       socket.join(room.roomCode);
       ack?.({ roomCode: room.roomCode, playerId, token });
@@ -62,7 +66,11 @@ export function attachGateway(io: Server): RoomManager {
       const result = manager.joinRoom(roomCode, nickname);
       if ('error' in result) return ack?.({ error: result.error });
       const seat = result.room.seats.find((s) => s.playerId === result.playerId);
-      if (seat) seat.socketId = socket.id;
+      if (seat) {
+        seat.socketId = socket.id;
+        seat.connected = true; // 加入即在线
+        seat.disconnectedAt = null;
+      }
       sessions.set(socket.id, { roomCode, playerId: result.playerId });
       socket.join(roomCode);
       ack?.({ roomCode, playerId: result.playerId, token: result.token });
