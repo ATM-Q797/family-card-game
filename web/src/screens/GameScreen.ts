@@ -42,8 +42,20 @@ export function renderGame(root: HTMLElement): void {
       .player-card.active { border-color: #ffd97a; box-shadow: 0 0 8px rgba(255,217,122,0.35); }
       .player-card.dead { opacity: 0.45; }
       .dead-badge { font-size: 12px; color: #ff8a7a; font-weight: 700; }
-      .pc-detail-btn { cursor: pointer; }
-      .pc-detail-btn:hover { text-decoration: underline; }
+      .detail-btn { font-size: 11px; background: #3a4d36; color: #9ab89a; border: none; border-radius: 8px; padding: 2px 7px; cursor: pointer; font-family: inherit; }
+      .detail-btn:hover { color: #a8d08d; }
+      /* 手机竖屏 → 对局屏自动旋转为横屏布局 */
+      @media (orientation: portrait) and (pointer: coarse), (orientation: portrait) and (max-width: 640px) {
+        .game {
+          position: absolute;
+          top: 0;
+          left: 100vw;
+          width: 100vh;
+          height: 100vw;
+          transform: rotate(90deg);
+          transform-origin: left top;
+        }
+      }
       .pc-guess { position: absolute; top: 6px; right: 8px; }
       .guess-btn { font-size: 11px; background: #3a4d36; color: #9ab89a; border: none; border-radius: 8px; padding: 2px 7px; cursor: pointer; font-family: inherit; }
       .guess-btn:hover { color: #ffd97a; }
@@ -320,9 +332,10 @@ function playerCard(p: ViewPlayer, currentPlayerId: string | null, myPlayerId: s
     <div class="player-card ${p.playerId === currentPlayerId ? 'active' : ''} ${p.alive ? '' : 'dead'}" style="position:relative">
       <span class="pc-guess">
         ${guess ? `<span class="guess-tag">猜:${escapeHtml(guess)}</span>` : ''}
+        <button class="detail-btn" data-detail="${escapeHtml(p.playerId)}" title="查看角色/装备/判定详情">ℹ</button>
         <button class="guess-btn" data-guess="${escapeHtml(p.playerId)}" title="标记身份猜测">?</button>
       </span>
-      <div class="pc-head pc-detail-btn" data-detail="${escapeHtml(p.playerId)}" title="点击查看角色详情">
+      <div class="pc-head">
         <span class="pc-name">${escapeHtml(p.playerName)}</span>
         ${p.isLord ? '<span class="pc-id">主公</span>' : ''}
         <span class="pc-char">${p.characterName ? escapeHtml(p.characterName) : '❓'}</span>
@@ -354,7 +367,7 @@ function loadGuess(myPlayerId: string, targetId: string): string | null {
 
 /** 对手卡片区事件绑定（详情浮窗 + 身份猜测）；renderGame 与 renderGameBoard 都要调用 */
 function bindOpponentCardEvents(root: HTMLElement, view: GameView, myPlayerId: string): void {
-  root.querySelectorAll('.pc-detail-btn').forEach((el) => {
+  root.querySelectorAll('.detail-btn').forEach((el) => {
     el.addEventListener('click', (ev) => {
       ev.stopPropagation(); // 不触发出牌选目标
       showDetailOverlay(root, view, (el as HTMLElement).dataset.detail ?? '');
