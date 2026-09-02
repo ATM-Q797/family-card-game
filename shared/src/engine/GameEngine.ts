@@ -1069,7 +1069,7 @@ export class GameEngine implements EngineHost {
         this.moveCardToDiscard(card);
         if (!targetId) break;
         if (await this.hookBecomeTarget(targetId, card, player.playerId)) break;
-        const dropped = await this.chooseCardFromTarget(player, targetId, '弃置');
+        const dropped = await this.chooseCardFromTarget(player, targetId, '弃置', true); // 不能拆他人判定区延时锦囊
         if (dropped) this.announce(`${getPlayer(this.state, targetId).playerName} 的【${dropped.name}】被弃置`);
         break;
       }
@@ -1210,12 +1210,20 @@ export class GameEngine implements EngineHost {
   }
 
   /** 从目标处选择一张牌（手牌随机/装备/判定区），用于顺手牵羊/过河拆桥 */
-  private async chooseCardFromTarget(user: IPlayer, targetId: string, action: '获得' | '弃置'): Promise<ICard | null> {
+  private async chooseCardFromTarget(
+    user: IPlayer,
+    targetId: string,
+    action: '获得' | '弃置',
+    judgeBlocked = false, // 过河拆桥：不能弃他人判定区的延时锦囊（规则 2.4.3.1；目标是自己的场合不限制）
+  ): Promise<ICard | null> {
     const target = getPlayer(this.state, targetId);
     const opts: PromptOption[] = [];
     if (target.handCards.length > 0) opts.push({ id: 'hand', text: `手牌（随机）` });
     for (const c of target.equipmentCards) opts.push({ id: `card:${c.cardId}`, text: `装备区【${c.name}】`, cardId: c.cardId });
-    for (const c of target.judgeCards) opts.push({ id: `card:${c.cardId}`, text: `判定区【${c.name}】`, cardId: c.cardId });
+    for (const c of target.judgeCards) {
+      if (judgeBlocked && user.playerId !== targetId && DELAYED_CARD_SUB_TYPES.has(c.subType as never)) continue;
+      opts.push({ id: `card:${c.cardId}`, text: `判定区【${c.name}】`, cardId: c.cardId });
+    }
     if (opts.length === 0) return null;
     const act = await this.input.request({
       requestId: nextRequestId(),
