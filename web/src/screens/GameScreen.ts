@@ -41,6 +41,23 @@ export function renderGame(root: HTMLElement): void {
       .player-card { background: #22301f; border: 1px solid #3a4d36; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
       .player-card.active { border-color: #ffd97a; box-shadow: 0 0 8px rgba(255,217,122,0.35); }
       .player-card.dead { opacity: 0.45; }
+      .dead-badge { font-size: 12px; color: #ff8a7a; font-weight: 700; }
+      .pc-detail-btn { cursor: pointer; }
+      .pc-detail-btn:hover { text-decoration: underline; }
+      .pc-guess { position: absolute; top: 6px; right: 8px; }
+      .guess-btn { font-size: 11px; background: #3a4d36; color: #9ab89a; border: none; border-radius: 8px; padding: 2px 7px; cursor: pointer; font-family: inherit; }
+      .guess-btn:hover { color: #ffd97a; }
+      .guess-tag { font-size: 11px; padding: 2px 7px; border-radius: 8px; background: #4a3a20; color: #ffd97a; }
+      .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 100; }
+      .detail-box { background: #22301f; border: 1px solid #7ec850; border-radius: 12px; padding: 18px 20px; max-width: 360px; width: 92%; max-height: 80vh; overflow-y: auto; color: #c8e0b8; font-size: 13px; line-height: 1.6; position: relative; }
+      .detail-box h3 { margin: 0 0 8px; color: #a8d08d; }
+      .detail-box .sec { margin-top: 10px; border-top: 1px solid #2a3a28; padding-top: 8px; }
+      .detail-box .sec b { color: #9ab89a; font-size: 12px; }
+      .detail-x { position: absolute; top: 8px; right: 12px; cursor: pointer; color: #9ab89a; font-size: 18px; }
+      .guess-opts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+      .guess-opts button { flex: 1 1 40%; background: #3a4d36; color: #e8e8e8; border: 1px solid #4a5c46; border-radius: 8px; padding: 10px; font-size: 14px; cursor: pointer; }
+      .guess-opts button:hover { background: #4a5c46; color: #ffd97a; }
+      .spectate { display: flex; align-items: center; justify-content: center; gap: 8px; color: #ffd97a; font-size: 14px; }
       .pc-head { display: flex; align-items: center; gap: 8px; }
       .pc-name { font-weight: 600; }
       .pc-char { color: #a8d08d; font-size: 12px; }
@@ -94,7 +111,7 @@ export function renderGame(root: HTMLElement): void {
       </div>
       <div class="main">
         <div class="opponents">
-          ${others.map((p) => playerCard(p, view.currentPlayerId)).join('')}
+          ${others.map((p) => playerCard(p, view.currentPlayerId, myPlayerId)).join('')}
         </div>
         <div class="center">
           <div class="deck-info">
@@ -146,6 +163,7 @@ export function renderGame(root: HTMLElement): void {
   `;
 
   root.querySelector('.logs')?.scrollTo({ top: 999999 });
+  bindOpponentCardEvents(root, view, myPlayerId);
   // 技能栏：点技能名在固定栏位显示说明（无悬停，避免跳动）
   const skillBar = root.querySelector('#skillBar') as HTMLElement | null;
   root.querySelectorAll('.skill-btn').forEach((el) => {
@@ -169,6 +187,15 @@ export function renderGameBoard(root: HTMLElement): void {
     renderGame(root);
     return;
   }
+  // 自己死亡 → 观战模式：手牌区/提示条换成观战常驻条
+  const meNow = view.players.find((p) => p.playerId === myPlayerId);
+  const mePanel = root.querySelector('.me');
+  if (meNow && !meNow.alive && mePanel && !mePanel.querySelector('.spectate')) {
+    const hand = mePanel.querySelector('#hand') as HTMLElement | null;
+    if (hand) hand.innerHTML = '';
+    const bar = root.querySelector('#promptbar') as HTMLElement | null;
+    if (bar) bar.innerHTML = `<div class="spectate">💀 你已阵亡 — 观战中，等待对局结束（身份已亮明）</div>`;
+  }
 
   // 分区就地更新：不整屏重绘，手牌选中上浮状态天然保留
   const me = view.players.find((p) => p.playerId === myPlayerId);
@@ -183,7 +210,8 @@ export function renderGameBoard(root: HTMLElement): void {
   // 2. 对手面板
   const opp = root.querySelector('.opponents');
   if (opp) {
-    opp.innerHTML = others.map((p) => playerCard(p, view.currentPlayerId)).join('');
+    opp.innerHTML = others.map((p) => playerCard(p, view.currentPlayerId, myPlayerId)).join('');
+    bindOpponentCardEvents(root, view, myPlayerId);
   }
 
   // 3. 中央展示区
@@ -286,13 +314,19 @@ function hpBars(current: number, max: number): string {
   return html;
 }
 
-function playerCard(p: ViewPlayer, currentPlayerId: string | null): string {
+function playerCard(p: ViewPlayer, currentPlayerId: string | null, myPlayerId: string): string {
+  const guess = loadGuess(myPlayerId, p.playerId);
   return `
-    <div class="player-card ${p.playerId === currentPlayerId ? 'active' : ''} ${p.alive ? '' : 'dead'}">
-      <div class="pc-head">
+    <div class="player-card ${p.playerId === currentPlayerId ? 'active' : ''} ${p.alive ? '' : 'dead'}" style="position:relative">
+      <span class="pc-guess">
+        ${guess ? `<span class="guess-tag">猜:${escapeHtml(guess)}</span>` : ''}
+        <button class="guess-btn" data-guess="${escapeHtml(p.playerId)}" title="标记身份猜测">?</button>
+      </span>
+      <div class="pc-head pc-detail-btn" data-detail="${escapeHtml(p.playerId)}" title="点击查看角色详情">
         <span class="pc-name">${escapeHtml(p.playerName)}</span>
         ${p.isLord ? '<span class="pc-id">主公</span>' : ''}
         <span class="pc-char">${p.characterName ? escapeHtml(p.characterName) : '❓'}</span>
+        ${p.alive ? '' : '<span class="dead-badge">💀</span>'}
       </div>
       <div class="pc-zone">
         <span class="hp">${hpBars(p.hpCurrent, p.hpMax)}</span>
@@ -304,6 +338,115 @@ function playerCard(p: ViewPlayer, currentPlayerId: string | null): string {
       </div>
     </div>
   `;
+}
+
+// ───────── 身份猜测（本地标记，不上传） ─────────
+function guessKey(myPlayerId: string, targetId: string): string {
+  return `guess:${myPlayerId}:${targetId}`;
+}
+function loadGuess(myPlayerId: string, targetId: string): string | null {
+  try {
+    return sessionStorage.getItem(guessKey(myPlayerId, targetId));
+  } catch {
+    return null;
+  }
+}
+
+/** 对手卡片区事件绑定（详情浮窗 + 身份猜测）；renderGame 与 renderGameBoard 都要调用 */
+function bindOpponentCardEvents(root: HTMLElement, view: GameView, myPlayerId: string): void {
+  root.querySelectorAll('.pc-detail-btn').forEach((el) => {
+    el.addEventListener('click', (ev) => {
+      ev.stopPropagation(); // 不触发出牌选目标
+      showDetailOverlay(root, view, (el as HTMLElement).dataset.detail ?? '');
+    });
+  });
+  root.querySelectorAll('.guess-btn').forEach((el) => {
+    el.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      showGuessOverlay(root, view, myPlayerId, (el as HTMLElement).dataset.guess ?? '');
+    });
+  });
+}
+
+/** 他人详情浮窗：角色技能（亮明后）/装备/判定区/身份（亮明后） */
+function showDetailOverlay(root: HTMLElement, view: GameView, playerId: string): void {
+  const p = view.players.find((x) => x.playerId === playerId);
+  if (!p) return;
+  const closeExisting = root.querySelector('.overlay');
+  closeExisting?.remove();
+  const el = document.createElement('div');
+  el.className = 'overlay';
+  el.innerHTML = `
+    <div class="detail-box">
+      <span class="detail-x">×</span>
+      <h3>${escapeHtml(p.playerName)}${p.isLord ? '（主公）' : ''}${p.alive ? '' : ' 💀阵亡'}</h3>
+      <div>体力：${hpBars(p.hpCurrent, p.hpMax)}</div>
+      <div>手牌：${p.handCount} 张</div>
+      ${p.identity && p.identityVisible ? `<div>身份：<b style="color:#ffd97a">${identityName(p.identity)}</b></div>` : '<div>身份：未亮明</div>'}
+      <div class="sec"><b>角色</b>
+        <div>${p.characterName ? escapeHtml(p.characterName) : '❓ 未亮明'}</div>
+        ${(p.characterSkills ?? [])
+          .map((sk) => `<div style="margin-top:4px">【${escapeHtml(sk.name)}】${escapeHtml(sk.description)}</div>`)
+          .join('')}
+      </div>
+      <div class="sec"><b>装备区</b>
+        ${p.equipment.length ? p.equipment.map((e) => `<div>【${escapeHtml(e.name)}】</div>`).join('') : '<div>无</div>'}
+      </div>
+      <div class="sec"><b>判定区</b>
+        ${p.judgeCards.length ? p.judgeCards.map((j) => `<div>【${escapeHtml(j.name)}】</div>`).join('') : '<div>无</div>'}
+      </div>
+    </div>
+  `;
+  el.addEventListener('click', (ev) => {
+    if (ev.target === el) el.remove();
+  });
+  el.querySelector('.detail-x')?.addEventListener('click', () => el.remove());
+  root.appendChild(el);
+}
+
+/** 身份猜测浮窗：本地标记主公/忠臣/反贼/内奸（可清除），仅自己可见 */
+function showGuessOverlay(root: HTMLElement, view: GameView, myPlayerId: string, targetId: string): void {
+  const target = view.players.find((x) => x.playerId === targetId);
+  if (!target) return;
+  const closeExisting = root.querySelector('.overlay');
+  closeExisting?.remove();
+  const cur = loadGuess(myPlayerId, targetId);
+  const el = document.createElement('div');
+  el.className = 'overlay';
+  el.innerHTML = `
+    <div class="detail-box">
+      <span class="detail-x">×</span>
+      <h3>猜测 ${escapeHtml(target.playerName)} 的身份</h3>
+      <div style="font-size:12px;color:#9ab89a">仅自己可见的标记（不影响对局）</div>
+      <div class="guess-opts">
+        ${['主公', '忠臣', '反贼', '内奸'].map((id) => `<button data-id="${id}" ${cur === id ? 'style="border-color:#ffd97a;color:#ffd97a"' : ''}>${id}</button>`).join('')}
+      </div>
+      ${cur ? '<div class="guess-opts"><button data-id="__clear" style="flex-basis:100%">清除标记</button></div>' : ''}
+    </div>
+  `;
+  el.addEventListener('click', (ev) => {
+    if (ev.target === el) el.remove();
+  });
+  el.querySelector('.detail-x')?.addEventListener('click', () => el.remove());
+  el.querySelectorAll('.guess-opts button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = (btn as HTMLElement).dataset.id;
+      try {
+        if (id === '__clear') sessionStorage.removeItem(guessKey(myPlayerId, targetId));
+        else sessionStorage.setItem(guessKey(myPlayerId, targetId), id ?? '');
+      } catch { /* ignore */ }
+      el.remove();
+      // 刷新角标
+      const { view: v } = getState();
+      const opp = root.querySelector('.opponents');
+      if (v && opp) {
+        const others = v.players.filter((x) => x.playerId !== myPlayerId);
+        opp.innerHTML = others.map((x) => playerCard(x, v.currentPlayerId, myPlayerId)).join('');
+        bindOpponentCardEvents(root, v, myPlayerId);
+      }
+    });
+  });
+  root.appendChild(el);
 }
 
 function cardHtml(cardId: string, name: string, suit: string, number: number): string {
