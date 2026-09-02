@@ -58,6 +58,8 @@ export function renderGame(root: HTMLElement): void {
       .table-cards { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; min-height: 80px; align-items: center; max-width: 100%; }
       .table-hint { margin-top: 8px; color: #4a5c46; font-size: 12px; }
       .mini-card { width: 46px; height: 64px; background: #f5f0e0; color: #222; border-radius: 6px; padding: 4px; box-sizing: border-box; position: relative; animation: dealIn .25s ease; }
+      .mini-card[data-card-id] { cursor: pointer; }
+      .mini-card.selected { border: 2px solid #ffd97a; transform: translateY(-5px); }
       .mini-card .num { font-size: 10px; font-weight: 700; }
       .mini-card .name { font-size: 11px; font-weight: 700; text-align: center; margin-top: 12px; line-height: 1.15; }
       .mini-card .suit { position: absolute; bottom: 3px; right: 5px; font-size: 12px; }
@@ -102,16 +104,16 @@ export function renderGame(root: HTMLElement): void {
                 <div class="pile-cards">🀄</div>
               </div>
               <div class="table-cards" id="tableCards">
-                ${view.recentDiscards
-                  .map((c) => miniCard(c.name, c.suit, c.number))
-                  .join('')}
+                ${view.processingCards.length > 0
+                  ? view.processingCards.map((c) => miniCard(c.name, c.suit, c.number, c.cardId)).join('')
+                  : view.recentDiscards.map((c) => miniCard(c.name, c.suit, c.number)).join('')}
               </div>
               <div class="pile">
                 <div class="pile-title">弃牌 ${view.discardCount}</div>
                 <div class="pile-cards">🗑</div>
               </div>
             </div>
-            <div class="table-hint">最近打出的牌</div>
+            <div class="table-hint">${view.processingCards.length > 0 ? '【五谷丰登】亮出的牌 — 点选后确认' : '最近打出的牌'}</div>
           </div>
         </div>
         <div class="logs" id="logs">${view.recentLogs.map((l) => escapeHtml(l)).join('<br/>')}</div>
@@ -258,10 +260,10 @@ function cardHtml(cardId: string, name: string, suit: string, number: number): s
   `;
 }
 
-/** 中央展示区的小牌面（最近打出/弃置） */
-function miniCard(name: string, suit: string, number: number): string {
+/** 中央展示区的小牌面（最近打出/弃置；五谷丰登亮牌时可点选） */
+function miniCard(name: string, suit: string, number: number, cardId?: string): string {
   return `
-    <div class="mini-card">
+    <div class="mini-card" ${cardId ? `data-card-id="${escapeHtml(cardId)}"` : ''}>
       <span class="num" style="color:${suitColor(suit)}">${number}</span>
       <div class="name">${escapeHtml(name)}</div>
       <span class="suit" style="color:${suitColor(suit)}">${SUIT_SYMBOL[suit] ?? ''}</span>
@@ -392,7 +394,8 @@ function renderPrompt(root: HTMLElement, prompt: PromptPayload | null, view: Gam
       <div class="prompt-opts"><button id="btnConfirmCards" disabled>确认</button><span id="pickHint" style="align-self:center;color:#9ab89a;font-size:13px"></span></div>
     `;
     const picked = new Set<string>();
-    root.querySelectorAll('.cardv').forEach((el) => {
+    const clickable = '.cardv, .mini-card'; // 手牌 + 桌面中央亮出的牌（五谷丰登）
+    root.querySelectorAll(clickable).forEach((el) => {
       el.addEventListener('click', () => {
         const id = (el as HTMLElement).dataset.cardId;
         if (!id || !prompt.cardChoices?.includes(id)) return;

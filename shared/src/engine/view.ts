@@ -52,7 +52,9 @@ export interface GameView {
   /** 最近日志（尾部截取，供 UI 滚动展示） */
   recentLogs: string[];
   /** 最近进入弃牌堆的牌（打出/弃置的牌，中央展示区用；最新在末尾） */
-  recentDiscards: { name: string; suit: string; number: number }[];
+  recentDiscards: { cardId: string; name: string; suit: string; number: number }[];
+  /** 处理区亮出的牌（五谷丰登等，待玩家挑选；可点选） */
+  processingCards: { cardId: string; name: string; suit: string; number: number }[];
 }
 
 let viewSeq = 0;
@@ -114,6 +116,10 @@ export function getViewForPlayer(state: IGameState, viewOf: string, logTail = 30
     players,
     recentLogs: state.logs.slice(-logTail),
     // 最近 6 张进弃牌堆的牌（打出/弃置展示）
-    recentDiscards: state.discardCards.slice(-6).map((c) => ({ name: c.name, suit: c.suit, number: c.number })),
+    recentDiscards: state.discardCards.slice(-6).map((c) => ({ cardId: c.cardId, name: c.name, suit: c.suit, number: c.number })),
+    // 处理区（五谷丰登亮出的待选牌）
+    processingCards: state.discardCards
+      .filter((c) => c.location === 'processing')
+      .map((c) => ({ cardId: c.cardId, name: c.name, suit: c.suit, number: c.number })),
   };
 }

@@ -1018,17 +1018,27 @@ export class GameEngine implements EngineHost {
         this.announce(`【五谷丰登】亮出：${revealed.map((c) => c.name).join('、')}`);
         for (const t of ccwOrder(this.state, player.playerId)) {
           if (!t.alive || this.state.gameEnded) break;
+          const remaining = () => revealed.filter((c) => c.location === 'processing').map((c) => c.cardId);
           const actP = await this.input.request({
             requestId: nextRequestId(),
             playerId: t.playerId,
             kind: 'choose_cards',
             text: `从【五谷丰登】中选择 1 张牌加入手牌`,
-            cardChoices: revealed.filter((c) => c.location === 'processing').map((c) => c.cardId),
+            cardChoices: remaining(),
             deadlineMs: this.config.responseTimeoutMs ?? RESPONSE_TIMEOUT_MS,
-            onTimeout: 'decline',
+            onTimeout: 'none', // 超时由下方随机拿一张兜底
           });
-          if (actP.type === 'choose_cards' && actP.cardIds[0]) {
-            const idx = revealed.findIndex((c) => c.cardId === actP.cardIds[0] && c.location === 'processing');
+          let pickedId: string | undefined;
+          if (actP.type === 'choose_cards' && actP.cardIds[0] && remaining().includes(actP.cardIds[0])) {
+            pickedId = actP.cardIds[0];
+          } else {
+            // 超时/无效选择：随机拿一张剩余的
+            const remainingIds = remaining();
+            pickedId = remainingIds.length > 0 ? this.pickRandom(remainingIds) : undefined;
+            if (pickedId) this.announce(`${t.playerName} 超时未选择，系统随机分配一张`);
+          }
+          if (pickedId) {
+            const idx = revealed.findIndex((c) => c.cardId === pickedId && c.location === 'processing');
             if (idx >= 0) {
               const picked = revealed[idx] as ICard;
               picked.location = 'hand';
