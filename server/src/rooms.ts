@@ -160,6 +160,15 @@ export class RoomManager {
     return { room, seat };
   }
 
+  /** 重连后重发该玩家当前挂起的提示（支持多步技能链：按挂起顺序全补发，客户端只显示最新一条） */
+  resendPendingPrompt(roomCode: string, playerId: string): void {
+    const room = this.rooms.get(roomCode.toUpperCase());
+    if (!room?.input || !room.state) return;
+    room.input.resendPendingTo(playerId, (payload) => {
+      this.host.emitPrompt(playerId, payload);
+    });
+  }
+
   /** 退出房间（仅大厅阶段；房主退出则房间解散；开局后不可退出，走断线托管） */
   leaveRoom(roomCode: string, playerId: string): { error?: string; dissolved?: boolean } {
     const room = this.rooms.get(roomCode.toUpperCase());
@@ -187,9 +196,8 @@ export class RoomManager {
       seat.connected = false;
       seat.disconnectedAt = Date.now();
       if (room.phase === 'playing' && room.input) {
-        // 断线托管（自动放弃）：挂起提示立即默认行为，之后所有提示自动放弃
+        // 断线托管（自动放弃）：之后所有提示自动放弃
         room.input.setAI(seat.playerId, true);
-        room.input.cancelAllOf(seat.playerId);
         this.host.broadcastGameEvent(room.roomCode, {
           type: 'ai_mode',
           data: { playerId: seat.playerId, isAI: true },

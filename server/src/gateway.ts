@@ -105,6 +105,8 @@ export function attachGateway(io: Server): RoomManager {
         room: manager.roomSummary(result.room),
         view: result.room.state ? getViewForPlayer(result.room.state, result.seat.playerId) : null,
       });
+      // 断线期间轮到此玩家的提示已随旧 socket 丢失 → 补发（多步链按序全补，客户端显示最新）
+      manager.resendPendingPrompt(roomCode, result.seat.playerId);
     });
 
     /** 准备 */

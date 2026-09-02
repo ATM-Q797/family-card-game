@@ -4,7 +4,7 @@
  * 屏幕流（设计文档 §6.1）：大厅 → 房间 → 选角 → 对局 → 结算（再来一局）。
  */
 import './style.css';
-import { client, clearCredentials, type PromptPayload } from './net/client';
+import { client, clearCredentials, loadCredentials, type PromptPayload } from './net/client';
 import type { GameView } from './net/view';
 import { getState, setState, subscribe } from './state';
 import { renderLobby } from './screens/LobbyScreen';
@@ -99,10 +99,38 @@ client.on('error', ({ message }) => {
   console.error('[服务端错误]', message);
 });
 
-// 断线提示
+// 断线提示：socket.io 自动重连中显示横幅，恢复后消失
 client.on('hello', () => {
   document.querySelector('.conn-banner')?.remove();
 });
+client.on('connState', ({ online, reason }) => {
+  const existing = document.querySelector('.conn-banner');
+  if (online) {
+    existing?.remove();
+    return;
+  }
+  if (existing) return;
+  const el = document.createElement('div');
+  el.className = 'conn-banner';
+  el.textContent = `⚠ 连接断开（${reason === 'transport close' ? '网络中断' : reason || '未知'}），正在自动重连…`;
+  document.body.appendChild(el);
+});
+
+// ── 启动自动恢复：本窗口有会话凭据（含意外关闭后从 localStorage 兜底）→ 自动重连回房 ──
+(async () => {
+  const creds = loadCredentials();
+  if (!creds) return;
+  try {
+    await client.connect();
+    const { room, view } = await client.reconnect();
+    const screen = room.phase === 'playing' || room.phase === 'starting' ? 'game' : room.phase === 'ended' ? 'end' : 'room';
+    setState({ screen, myPlayerId: creds.playerId, myNickname: creds.nickname, room, view });
+    if (view) setState({ view });
+  } catch {
+    // 凭据失效（房间已解散/对局已结束）→ 留在大厅，清除失效凭据
+    clearCredentials();
+  }
+})();
 
 // ─────────────────────────── 渲染循环 ───────────────────────────
 

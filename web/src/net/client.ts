@@ -31,7 +31,10 @@ const LAST_ROOM_KEY = 'jiarenpai_last_room';
 export function loadCredentials(): Credentials | null {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Credentials) : null;
+    if (raw) return JSON.parse(raw) as Credentials;
+    // 意外关闭/刷新后 sessionStorage 可能仍在；浏览器被杀则回退 localStorage（最后会话）
+    const rawLs = localStorage.getItem(STORAGE_KEY);
+    return rawLs ? (JSON.parse(rawLs) as Credentials) : null;
   } catch {
     return null;
   }
@@ -40,10 +43,17 @@ export function loadCredentials(): Credentials | null {
 export function saveCredentials(c: Credentials): void {
   // sessionStorage：每个浏览器窗口/标签页独立 —— 支持同一电脑多窗口各扮演一名玩家（P4 联调）
   sessionStorage.setItem(STORAGE_KEY, JSON.stringify(c));
+  // localStorage 兜底：窗口意外全部关闭后仍可恢复（恢复时若与当前窗口会话冲突，服务端按 token 顶替）
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(c));
+  } catch {}
 }
 
 export function clearCredentials(): void {
   sessionStorage.removeItem(STORAGE_KEY);
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {}
 }
 
 /** 最近一次房间码（localStorage 跨窗口共享，供新窗口快速加入） */
@@ -74,6 +84,8 @@ interface EventMap {
   gameEnd: GameEndSummary;
   rematchPrompt: { fromPlayerId: string };
   error: { code?: string; message: string };
+  /** 连接状态变化（断线提示条用） */
+  connState: { online: boolean; reason?: string };
 }
 
 type Handler<T> = (payload: T) => void;
@@ -110,6 +122,7 @@ export class GameClient {
       let firstConnect = true;
       s.on('connect', async () => {
         this.connected = true;
+        this.emitLocal('connState', { online: true });
         if (!firstConnect && this.creds) {
           // 断线自动重连（socket.io 重连是新 socket.id）：重新绑定座位并恢复挂起提示
           try {
@@ -132,8 +145,9 @@ export class GameClient {
       s.on('connect_error', (err: Error) => {
         if (!this.connected) reject(err);
       });
-      s.on('disconnect', () => {
+      s.on('disconnect', (reason) => {
         this.connected = false;
+        this.emitLocal('connState', { online: false, reason: String(reason) });
       });
       for (const event of Object.keys(EventMapShape) as (keyof EventMap)[]) {
         s.on(event, (payload: EventMap[typeof event]) => {
@@ -247,6 +261,7 @@ const EventMapShape: Record<keyof EventMap, true> = {
   gameEnd: true,
   rematchPrompt: true,
   error: true,
+  connState: true,
 };
 
 /** 全局单例 */

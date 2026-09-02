@@ -14,6 +14,8 @@ interface PendingRequest {
   req: ActionRequest;
   resolve: (action: PlayerAction) => void;
   timer: NodeJS.Timeout | null;
+  /** 绝对截止时间（重连补发剩余时长用） */
+  deadlineAt: number;
 }
 
 /** SocketInputProvider 的宿主：由 Gateway 提供 emit 能力 */
@@ -84,6 +86,32 @@ export class SocketInputProvider implements InputProvider {
     }
   }
 
+  /**
+   * 断线重连补偿：重发该玩家当前全部挂起提示（多步技能链会有多条按序发出）。
+   * 断线期间到达的提示原本已 emit 到旧 socket 丢失——客户端以最后收到的为准。
+   */
+  resendPendingTo(playerId: string, send: (payload: Record<string, unknown>) => void): void {
+    for (const pending of this.pending.values()) {
+      if (pending.req.playerId !== playerId) continue;
+      const timeoutMs = pending.req.deadlineMs ?? this.options.responseTimeoutMs;
+      const remain = Math.max(0, pending.deadlineAt - Date.now());
+      send({
+        promptId: pending.req.requestId,
+        kind: pending.req.kind,
+        text: pending.req.text,
+        options: pending.req.options,
+        cardChoices: pending.req.cardChoices,
+        playerChoices: pending.req.playerChoices,
+        openPlay: pending.req.openPlay,
+        deadlineMs: timeoutMs,
+        deadlineAt: pending.deadlineAt,
+        meta: pending.req.meta,
+        reconnected: true, // 标记：这是断线补发
+        _remainMs: remain,
+      });
+    }
+  }
+
   request(req: ActionRequest): Promise<PlayerAction> {
     // 托管中：立即默认行为
     if (this.isAI(req.playerId)) {
@@ -92,6 +120,7 @@ export class SocketInputProvider implements InputProvider {
     if (process.env.SIP_DEBUG)
       console.log(`[SIP] ${Date.now() % 100000} req ${req.requestId} ${req.kind} -> ${req.playerId} deadline=${req.deadlineMs ?? this.options.responseTimeoutMs} onTimeout=${req.onTimeout ?? 'undefined'}`);
     const timeoutMs = req.deadlineMs ?? this.options.responseTimeoutMs;
+    const deadlineAt = Date.now() + timeoutMs;
     const payload: Record<string, unknown> = {
       promptId: req.requestId,
       kind: req.kind,
@@ -101,12 +130,12 @@ export class SocketInputProvider implements InputProvider {
       playerChoices: req.playerChoices,
       openPlay: req.openPlay,
       deadlineMs: timeoutMs,
-      deadlineAt: Date.now() + timeoutMs,
+      deadlineAt,
       meta: req.meta,
     };
     this.emitter.emitPrompt(req.playerId, payload);
     return new Promise<PlayerAction>((resolve) => {
-      const pending: PendingRequest = { req, resolve, timer: null };
+      const pending: PendingRequest = { req, resolve, timer: null, deadlineAt };
       this.pending.set(req.requestId, pending);
       if (req.onTimeout !== 'none' && this.timeoutsEnabled) {
         // +容忍网络抖动（按超时比例，上限 500ms：生产 20s→+500ms；测试短超时按比例）
