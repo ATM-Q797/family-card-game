@@ -79,6 +79,11 @@ export class GameEngine implements EngineHost {
 
   // ─────────────────────────── 引擎宿主实现 ───────────────────────────
 
+  /** 响应类提示超时（技能内部请求沿用房间配置） */
+  get responseTimeoutMs(): number {
+    return this.config.responseTimeoutMs;
+  }
+
   announce(text: string, meta?: Record<string, unknown>): void {
     const line = meta?.type ? `[${meta.type}] ${text}` : text;
     // 可见性：visibleTo 缺省 = 全员可见；指定 playerId 数组 = 仅这些玩家的视图/日志包含此条
@@ -402,7 +407,7 @@ export class GameEngine implements EngineHost {
         kind: 'play_phase',
         openPlay: true,
         text: '请出牌，或结束出牌阶段',
-        deadlineMs: this.config.playPhaseTimeoutMs ?? undefined,
+        deadlineMs: this.config.playPhaseTimeoutMs, // null=不限时（provider 不装计时器，不回落房间响应超时）
         onTimeout: 'end_turn',
       });
       if (act.type === 'end_play') break;
@@ -437,7 +442,7 @@ export class GameEngine implements EngineHost {
       text: `弃置 ${excess} 张手牌（手牌数 ${p.handCards.length} > 体力 ${p.hpCurrent}）`,
       cardChoices: p.handCards.map((c) => c.cardId),
       deadlineMs: this.config.responseTimeoutMs ?? RESPONSE_TIMEOUT_MS,
-      onTimeout: 'none', // 超时由下方随机兜底弃牌（服务端逻辑，见后）
+      onTimeout: 'decline', // 超时/放弃走下方随机兜底弃牌（不能设 'none'：provider 不装计时器会整局卡死）
     });
     if (act.type === 'choose_cards') {
       const picks = act.cardIds.filter((cid) => p.handCards.some((c) => c.cardId === cid));
@@ -1032,7 +1037,7 @@ export class GameEngine implements EngineHost {
             text: `从【五谷丰登】中选择 1 张牌加入手牌`,
             cardChoices: remaining(),
             deadlineMs: this.config.responseTimeoutMs ?? RESPONSE_TIMEOUT_MS,
-            onTimeout: 'none', // 超时由下方随机拿一张兜底
+            onTimeout: 'decline', // 超时/放弃走下方随机拿一张兜底
           });
           let pickedId: string | undefined;
           if (actP.type === 'choose_cards' && actP.cardIds[0] && remaining().includes(actP.cardIds[0])) {

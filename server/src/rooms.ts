@@ -41,6 +41,8 @@ export type RoomPhase = 'lobby' | 'starting' | 'playing' | 'ended';
 /** 房主发起 rematch 的时间（全员确认窗口） */
 const RECONNECT_GRACE_MS = 5 * 60 * 1000;
 const CHARACTER_SELECT_TIMEOUT_MS = 60_000;
+/** 房间级看门狗：playing 阶段超过该时长无任何状态变化视为卡死 */
+const WATCHDOG_IDLE_MS = 90_000;
 
 export interface Room {
   roomCode: string;
@@ -54,6 +56,8 @@ export interface Room {
   engine: GameEngine | null;
   input: SocketInputProvider | null;
   rng: Rng | null;
+  /** 最近一次状态变化时间（看门狗判活） */
+  lastActivityAt: number;
   /** rematch：房主发起后等待确认的玩家集合 */
   rematchRequestedBy: string | null;
   rematchConfirmed: Set<string>;
@@ -117,6 +121,7 @@ export class RoomManager {
       engine: null,
       input: null,
       rng: null,
+      lastActivityAt: Date.now(),
       rematchRequestedBy: null,
       rematchConfirmed: new Set(),
     };
@@ -155,6 +160,7 @@ export class RoomManager {
     seat.socketId = socketId;
     seat.connected = true;
     seat.disconnectedAt = null;
+    room.lastActivityAt = Date.now(); // 玩家动作：看门狗重新计时
     if (room.input) room.input.setAI(seat.playerId, false); // 恢复真人操作
     this.host.broadcastRoom(room.roomCode, 'roomUpdate', this.roomSummary(room));
     return { room, seat };
@@ -198,6 +204,10 @@ export class RoomManager {
       if (room.phase === 'playing' && room.input) {
         // 断线托管（自动放弃）：之后所有提示自动放弃
         room.input.setAI(seat.playerId, true);
+        // 关键：已挂起的提示必须立即取消并按默认动作推进（弃牌/五谷选牌等请求无兜底计时，
+        // 只 setAI 不会解除等待，断线瞬间正遇弃牌同样会把整局冻结）
+        room.input.cancelAllOf(seat.playerId);
+        room.lastActivityAt = Date.now();
         this.host.broadcastGameEvent(room.roomCode, {
           type: 'ai_mode',
           data: { playerId: seat.playerId, isAI: true },
@@ -253,7 +263,11 @@ export class RoomManager {
     room.config = {
       playerCount: room.seats.length,
       responseTimeoutMs: config?.responseTimeoutMs ?? room.config.responseTimeoutMs,
-      playPhaseTimeoutMs: config?.playPhaseTimeoutMs ?? room.config.playPhaseTimeoutMs,
+      // 显式传 null 表示"不限时"，需与"未传（继承旧值）"区分
+      playPhaseTimeoutMs:
+        config && 'playPhaseTimeoutMs' in config
+          ? (config.playPhaseTimeoutMs ?? null)
+          : room.config.playPhaseTimeoutMs,
       // maxTurns 未显式指定时继承旧值（rematch 重开新局沿用第一局配置）
       ...(config?.maxTurns != null
         ? { maxTurns: config.maxTurns }
@@ -262,6 +276,7 @@ export class RoomManager {
           : {}),
     };
     room.phase = 'starting';
+    room.lastActivityAt = Date.now(); // 新局：看门狗重新计时
     // 对局在后台跑（不阻塞 ack）；错误广播给房间并记录日志
     void this.runGame(room).catch((e: unknown) => {
       console.error(`[房间 ${room.roomCode}] 对局异常终止:`, e);
@@ -348,6 +363,7 @@ export class RoomManager {
     state.deckCards = rngShuffle(rng, createFullDeck());
     state.gameStarted = true;
     room.phase = 'playing';
+    room.lastActivityAt = Date.now(); // 看门狗起点
     room.engine = GameEngine.fromState({ input, rng, config: room.config }, state);
     this.host.broadcastRoom(room.roomCode, 'gameStart', {
       roomCode: room.roomCode,
@@ -357,8 +373,21 @@ export class RoomManager {
 
     await room.engine.run();
 
-    // 对局结束
+    // 看门狗可能已判平并结算过（引擎悬挂在无法推进的等待上时），避免重复广播
+    if (this.isRoomEnded(room)) return;
     room.phase = 'ended';
+    this.broadcastGameEnd(room);
+  }
+
+  /** 是否已结算（抽成方法避免 TS 对 room.phase 赋值的窄化误报） */
+  private isRoomEnded(room: Room): boolean {
+    return room.phase === 'ended';
+  }
+
+  /** 结算广播（引擎自然结束 / 看门狗判平共用） */
+  private broadcastGameEnd(room: Room): void {
+    const state = room.state;
+    if (!state) return;
     const summary = {
       winnerCamp: state.winnerCamp,
       winnerDescription: state.winnerDescription,
@@ -390,7 +419,9 @@ export class RoomManager {
     const seat = room.seats.find((s) => s.playerId === playerId);
     if (!seat) return false;
     if (room.input.isAI(playerId)) return false; // 托管中不接受输入
-    return room.input.submit(promptId, action);
+    const ok = room.input.submit(promptId, action);
+    if (ok) room.lastActivityAt = Date.now(); // 玩家动作：看门狗重新计时
+    return ok;
   }
 
   /** 推送个性化视图（每次引擎事件后调用） */
@@ -405,6 +436,8 @@ export class RoomManager {
 
   /** 引擎日志 → gameEvent 广播 + 视图刷新 */
   onEngineLog(roomCode: string, line: string, meta?: Record<string, unknown>): void {
+    const room = this.rooms.get(roomCode);
+    if (room) room.lastActivityAt = Date.now(); // 引擎推进：看门狗重新计时
     const visibleTo = meta?.visibleTo as string[] | undefined;
     if (visibleTo && visibleTo.length > 0) {
       // 定向日志：仅发给可见玩家（猜色结果等私密信息不进公共频道）
@@ -413,5 +446,33 @@ export class RoomManager {
     }
     this.host.broadcastGameEvent(roomCode, { type: 'log', data: { line, meta } });
     this.broadcastViews(roomCode);
+  }
+
+  /**
+   * 房间级看门狗：playing 阶段 90s 无任何状态变化 → 取消挂起提示按默认动作强制推进；
+   * 若根本没有挂起提示（引擎已不在等待输入）则判平结算，防止整局永久冻结。
+   */
+  checkWatchdog(now = Date.now()): void {
+    for (const room of this.rooms.values()) {
+      if (room.phase !== 'playing' || !room.input || !room.state || room.state.gameEnded) continue;
+      if (now - room.lastActivityAt < WATCHDOG_IDLE_MS) continue;
+      const cancelled = room.input.cancelAll();
+      room.lastActivityAt = now;
+      if (cancelled > 0) {
+        this.host.broadcastGameEvent(room.roomCode, {
+          type: 'log',
+          data: { line: `看门狗：${Math.round(WATCHDOG_IDLE_MS / 1000)}s 无进展，已强制推进 ${cancelled} 条挂起操作` },
+        });
+        this.broadcastViews(room.roomCode);
+        continue;
+      }
+      // 无挂起提示却仍卡住：引擎无法再推进，判平结束
+      room.state.gameEnded = true;
+      room.state.winnerCamp = null;
+      room.state.winnerDescription = '看门狗判平：对局长时间无任何进展';
+      room.phase = 'ended';
+      this.host.broadcastGameEvent(room.roomCode, { type: 'log', data: { line: room.state.winnerDescription, meta: { type: 'game_end' } } });
+      this.broadcastGameEnd(room);
+    }
   }
 }

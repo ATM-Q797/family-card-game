@@ -105,7 +105,7 @@ export function renderCharacterSelect(root: HTMLElement, prompt: PromptPayload):
 
   // 倒计时（60s，超时服务端自动选第一项）
   const cd = root.querySelector('#cd') as HTMLElement;
-  const deadline = prompt.deadlineAt ?? Date.now() + prompt.deadlineMs;
+  const deadline = prompt.deadlineAt ?? Date.now() + (prompt.deadlineMs ?? 60_000);
   const tick = () => {
     const remain = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
     cd.textContent = `⏳ ${remain}s 内选择（超时自动选第一项）`;

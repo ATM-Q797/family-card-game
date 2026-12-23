@@ -7,7 +7,7 @@
  */
 import type { ICard, IGameState, IPlayer } from '../../data/Interfaces';
 import type { SkillPhase, SkillTriggerType, TurnPhase } from '../../data/Enums';
-import type { ActionRequest, PlayerAction } from '../prompts';
+import { nextRequestId, type ActionRequest, type PlayerAction } from '../prompts';
 
 /** 伤害选项（标记伤害性质，供防具/技能判定） */
 export interface DamageOptions {
@@ -35,6 +35,8 @@ export interface DamageResult {
 /** 引擎宿主：GameEngine 实现的技能交互门面（避免循环依赖） */
 export interface EngineHost {
   readonly state: IGameState;
+  /** 响应类提示超时（房间配置；技能内部请求沿用，避免硬编码超时拖慢对局） */
+  readonly responseTimeoutMs: number;
   announce(text: string, meta?: Record<string, unknown>): void;
   drawCards(playerId: string, n: number): Promise<void>;
   dealDamage(sourceId: string | null, targetId: string, amount: number, opts?: DamageOptions): Promise<boolean>;
@@ -167,7 +169,7 @@ export class SkillManager {
     }
     // 主动技能：请求玩家确认发动
     const act = await host.request({
-      requestId: `skill_${definition.skillId}`,
+      requestId: nextRequestId(),
       playerId: player.playerId,
       kind: 'use_skill',
       text: `是否发动技能【${definition.name}】？`,
