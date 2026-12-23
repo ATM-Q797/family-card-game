@@ -40,9 +40,17 @@ export type RoomPhase = 'lobby' | 'starting' | 'playing' | 'ended';
 
 /** 房主发起 rematch 的时间（全员确认窗口） */
 const RECONNECT_GRACE_MS = 5 * 60 * 1000;
+/** 刷新/普通断线转托管的宽限：期间重连可恢复原提示、保住出牌权 */
+const DISCONNECT_GRACE_MS = 5_000;
 const CHARACTER_SELECT_TIMEOUT_MS = 60_000;
 /** 房间级看门狗：playing 阶段超过该时长无任何状态变化视为卡死 */
 const WATCHDOG_IDLE_MS = 90_000;
+
+/** RoomManager 可调参数（测试可缩短宽限以加快用例） */
+export interface RoomManagerOptions {
+  /** 普通断线转托管宽限（毫秒）；到期仍未重连才 setAI + 取消挂起提示 */
+  disconnectGraceMs?: number;
+}
 
 export interface Room {
   roomCode: string;
@@ -75,8 +83,13 @@ export interface RoomHost extends PromptEmitter {
 
 export class RoomManager {
   private readonly rooms = new Map<string, Room>();
+  /** 断线转托管的宽限计时器（key=`房间:玩家`） */
+  private readonly graceTimers = new Map<string, NodeJS.Timeout>();
+  private readonly disconnectGraceMs: number;
 
-  constructor(private readonly host: RoomHost) {}
+  constructor(private readonly host: RoomHost, options: RoomManagerOptions = {}) {
+    this.disconnectGraceMs = options.disconnectGraceMs ?? DISCONNECT_GRACE_MS;
+  }
 
   getRoom(roomCode: string): Room | undefined {
     return this.rooms.get(roomCode);
@@ -160,6 +173,8 @@ export class RoomManager {
     seat.socketId = socketId;
     seat.connected = true;
     seat.disconnectedAt = null;
+    // 宽限内重连：撤销转托管计时器，原挂起提示保持有效（gateway 随后补发）
+    this.clearGraceTimer(room.roomCode, seat.playerId);
     room.lastActivityAt = Date.now(); // 玩家动作：看门狗重新计时
     if (room.input) room.input.setAI(seat.playerId, false); // 恢复真人操作
     this.host.broadcastRoom(room.roomCode, 'roomUpdate', this.roomSummary(room));
@@ -202,20 +217,56 @@ export class RoomManager {
       seat.connected = false;
       seat.disconnectedAt = Date.now();
       if (room.phase === 'playing' && room.input) {
-        // 断线托管（自动放弃）：之后所有提示自动放弃
-        room.input.setAI(seat.playerId, true);
-        // 关键：已挂起的提示必须立即取消并按默认动作推进（弃牌/五谷选牌等请求无兜底计时，
-        // 只 setAI 不会解除等待，断线瞬间正遇弃牌同样会把整局冻结）
-        room.input.cancelAllOf(seat.playerId);
-        room.lastActivityAt = Date.now();
-        this.host.broadcastGameEvent(room.roomCode, {
-          type: 'ai_mode',
-          data: { playerId: seat.playerId, isAI: true },
-        });
+        // 普通断线先给短宽限：刷新页面通常几秒内重连，立即托管会直接丢掉出牌权。
+        // 宽限到期仍未回来才 setAI + 取消挂起提示（保证断线不会永久卡死对局）。
+        this.scheduleAiTakeover(room, seat.playerId);
       }
       this.host.broadcastRoom(room.roomCode, 'roomUpdate', this.roomSummary(room));
       // 最后一名在线玩家也掉线 → 立即判平收尾（否则纯 AI 会以最大速度空转，见方法注释）
       this.endIfAllOffline(room);
+    }
+  }
+
+  /** 安排断线转托管（宽限到期才执行；重连会撤销） */
+  private scheduleAiTakeover(room: Room, playerId: string): void {
+    const key = `${room.roomCode}:${playerId}`;
+    this.clearGraceTimer(room.roomCode, playerId);
+    const timer = setTimeout(() => {
+      this.graceTimers.delete(key);
+      const r = this.rooms.get(room.roomCode);
+      if (!r || r.phase !== 'playing' || !r.input) return;
+      const seat = r.seats.find((s) => s.playerId === playerId);
+      if (!seat || seat.connected) return; // 宽限内已重连
+      // 宽限到期：转托管并取消该玩家挂起提示，保证对局在有限时间内继续
+      r.input.setAI(playerId, true);
+      r.input.cancelAllOf(playerId);
+      r.lastActivityAt = Date.now();
+      this.host.broadcastGameEvent(r.roomCode, {
+        type: 'ai_mode',
+        data: { playerId, isAI: true },
+      });
+      this.host.broadcastRoom(r.roomCode, 'roomUpdate', this.roomSummary(r));
+    }, this.disconnectGraceMs);
+    timer.unref?.();
+    this.graceTimers.set(key, timer);
+  }
+
+  /** 撤销某玩家的转托管宽限计时器 */
+  private clearGraceTimer(roomCode: string, playerId: string): void {
+    const key = `${roomCode}:${playerId}`;
+    const timer = this.graceTimers.get(key);
+    if (!timer) return;
+    clearTimeout(timer);
+    this.graceTimers.delete(key);
+  }
+
+  /** 撤销整房间的宽限计时器（结算/清理时调用） */
+  private clearRoomGraceTimers(roomCode: string): void {
+    const prefix = `${roomCode}:`;
+    for (const [key, timer] of this.graceTimers) {
+      if (!key.startsWith(prefix)) continue;
+      clearTimeout(timer);
+      this.graceTimers.delete(key);
     }
   }
 
@@ -234,6 +285,7 @@ export class RoomManager {
     room.state.winnerCamp = null;
     room.state.winnerDescription = '全员离线，对局判平';
     room.phase = 'ended';
+    this.clearRoomGraceTimers(room.roomCode);
     room.input?.cancelAll(); // 解开引擎当前 await，让 run() 尽快返回
     this.host.broadcastGameEvent(room.roomCode, {
       type: 'log',
@@ -258,6 +310,7 @@ export class RoomManager {
       }
       // playing 阶段座位保留至对局结束（对局按托管继续）
       if (room.phase === 'ended' && room.seats.every((s) => !s.connected)) {
+        this.clearRoomGraceTimers(code);
         this.rooms.delete(code); // 全员离开后清理
       }
     }
@@ -417,6 +470,7 @@ export class RoomManager {
 
   /** 结算广播（引擎自然结束 / 看门狗判平共用） */
   private broadcastGameEnd(room: Room): void {
+    this.clearRoomGraceTimers(room.roomCode);
     const summary = this.buildGameEndSummary(room);
     if (!summary) return;
     this.host.broadcastRoom(room.roomCode, 'gameEnd', summary);

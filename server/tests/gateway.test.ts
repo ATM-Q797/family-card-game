@@ -44,7 +44,7 @@ function waitFor<T>(socket: Socket, event: string, timeoutMs = 5000, filter?: (p
 beforeAll(async () => {
   httpServer = createHttpServer();
   ioServer = new Server(httpServer, { cors: { origin: '*' } });
-  manager = attachGateway(ioServer);
+  manager = attachGateway(ioServer, { disconnectGraceMs: 3000 });
   await new Promise<void>((resolve) => {
     httpServer.listen(0, () => resolve());
   });
@@ -375,6 +375,30 @@ describe('第二轮回归（全员离线 / 刷新恢复）', () => {
     const resent = await resentP;
     expect(resent.promptId).toBe(payload.promptId);
     expect(resent.reconnected).toBe(true);
+    sNew.disconnect();
+    sockets.forEach((s) => s.disconnect());
+  });
+
+  it('断线宽限内重连：保住原挂起提示与出牌权（不转托管）', { timeout: 20_000 }, async () => {
+    const { sockets, roomCode, tokens, playerIds } = await setupRoomWith4Players({
+      responseTimeoutMs: 600_000,
+      playPhaseTimeoutMs: null,
+    });
+    const { index, payload } = await waitForAnyIndexed<{ promptId: string; kind: string }>(
+      sockets,
+      'prompt',
+      10_000,
+      (p) => p.kind !== 'choose_character',
+    );
+    (sockets[index] as Socket).disconnect();
+    // 宽限（3s）内立刻重连：应恢复同一条提示，而不是被托管结束回合
+    const sNew = connect();
+    const resentP = waitFor<{ promptId: string }>(sNew, 'prompt', 5000);
+    const r = await ack<{ error?: string }>(sNew, 'reconnect', { roomCode, token: tokens[index] });
+    expect(r.error).toBeUndefined();
+    const resent = await resentP;
+    expect(resent.promptId).toBe(payload.promptId);
+    expect(manager.getRoom(roomCode)?.input?.isAI(playerIds[index]!)).toBe(false);
     sNew.disconnect();
     sockets.forEach((s) => s.disconnect());
   });

@@ -589,7 +589,17 @@ export class GameEngine implements EngineHost {
         await this.resolveEquipmentCard(player, card);
         break;
     }
-    if (card.location === 'hand') this.moveCardToDiscard(card);
+    // 结算尾部：只有"哪个牌区都不在"的牌才需要入弃牌堆。
+    // 旧实现只看 location==='hand'，牌堆耗尽洗牌后这张牌可能已被别人抽走，
+    // 再塞一次会让同一张牌同时出现在手牌与弃牌堆（五谷/无中生有都能触发）。
+    if (!this.isCardInAnyZone(card)) this.moveCardToDiscard(card);
+  }
+
+  /** 该牌是否已在某个牌区（手牌/装备/判定/牌堆/弃牌堆） */
+  private isCardInAnyZone(card: ICard): boolean {
+    if (card.location === 'equipment' || card.location === 'judge' || card.location === 'deck') return true;
+    if (this.state.discardCards.includes(card)) return true; // 已弃置（可能随后被洗回牌堆再被抽走）
+    return this.state.players.some((p) => p.handCards.includes(card));
   }
 
   /** 出牌合法性校验 */

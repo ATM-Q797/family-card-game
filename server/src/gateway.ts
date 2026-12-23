@@ -6,7 +6,7 @@
  */
 import type { Server, Socket } from 'socket.io';
 import { getViewForPlayer, type PlayerAction } from '@jiarenpai/shared';
-import { RoomManager, type RoomHost } from './rooms.js';
+import { RoomManager, type RoomHost, type RoomManagerOptions } from './rooms.js';
 
 /** socket.id → { roomCode, playerId } 会话映射 */
 interface Session {
@@ -14,7 +14,7 @@ interface Session {
   playerId: string;
 }
 
-export function attachGateway(io: Server): RoomManager {
+export function attachGateway(io: Server, options: RoomManagerOptions = {}): RoomManager {
   const sessions = new Map<string, Session>(); // socketId → session
 
   const host: RoomHost = {
@@ -36,7 +36,7 @@ export function attachGateway(io: Server): RoomManager {
     },
   };
 
-  const manager = new RoomManager(host);
+  const manager = new RoomManager(host, options);
 
   io.on('connection', (socket: Socket) => {
     socket.emit('hello', { message: '欢迎来到家人牌', time: Date.now() });

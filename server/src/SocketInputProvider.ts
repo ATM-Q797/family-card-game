@@ -63,6 +63,8 @@ export class SocketInputProvider implements InputProvider {
   submit(promptId: string, action: PlayerAction): boolean {
     const pending = this.pending.get(promptId);
     if (!pending) return false;
+    // 统一通知客户端"该提示已结束"：否则客户端会保留旧提示条，界面刷新后复活并继续倒计时
+    this.emitter.emitPromptCancelled(pending.req.playerId, promptId);
     this.cleanup(pending, promptId);
     if (process.env.SIP_DEBUG) console.log(`[SIP] ${Date.now() % 100000} submit ${promptId} <- ${action.type}`);
     pending.resolve(action);
@@ -156,6 +158,8 @@ export class SocketInputProvider implements InputProvider {
         const grace = Math.min(500, Math.max(20, Math.floor(timeoutMs * 0.25)));
         pending.timer = setTimeout(() => {
           if (!this.pending.has(req.requestId)) return;
+          // 超时同样要通知客户端清掉提示条（否则前端残留旧提示、倒计时继续走）
+          this.emitter.emitPromptCancelled(req.playerId, req.requestId);
           this.cleanup(pending, req.requestId);
           if (process.env.SIP_DEBUG) console.log(`[SIP] ${Date.now() % 100000} timeout ${req.requestId} ${req.kind}`);
           resolve(this.defaultAction(req));
