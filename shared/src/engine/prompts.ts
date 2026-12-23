@@ -65,9 +65,9 @@ export interface ActionRequest {
   playerChoices?: string[];
   /** play_phase 类：出牌阶段开放请求（true 表示可持续行动直到 end_play） */
   openPlay?: boolean;
-  /** 超时毫秒；响应类默认 20000，出牌阶段默认 null（不限） */
-  deadlineMs?: number;
-  /** 超时默认行为：放弃 / 结束出牌 / 无 */
+  /** 超时毫秒；undefined=沿用房间响应超时，null=不限时（仅出牌阶段） */
+  deadlineMs?: number | null;
+  /** 超时默认行为：放弃 / 结束出牌 / 无（'none' 不装计时器，须由断线托管或看门狗兜底） */
   onTimeout?: 'decline' | 'end_turn' | 'none';
   /** 附加上下文（客户端展示用） */
   meta?: Record<string, unknown>;
