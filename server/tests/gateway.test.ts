@@ -17,6 +17,7 @@ import type { GameView } from '@jiarenpai/shared';
 
 let httpServer: ReturnType<typeof createServer>;
 let ioServer: Server;
+let manager: ReturnType<typeof attachGateway>;
 let port: number;
 
 type AnyAck = (r: unknown) => void;
@@ -43,7 +44,7 @@ function waitFor<T>(socket: Socket, event: string, timeoutMs = 5000, filter?: (p
 beforeAll(async () => {
   httpServer = createServer();
   ioServer = new Server(httpServer, { cors: { origin: '*' } });
-  attachGateway(ioServer);
+  manager = attachGateway(ioServer);
   await new Promise<void>((resolve) => {
     httpServer.listen(0, () => resolve());
   });
@@ -60,8 +61,65 @@ function connect(): Socket {
   return ioClient(`http://localhost:${port}`, { transports: ['websocket'] });
 }
 
+/** 等待任意一个 socket 收到某事件（多客户端场景） */
+function waitForAny<T>(sockets: Socket[], event: string, timeoutMs = 5000, filter?: (payload: T) => boolean): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const handlers: [Socket, (payload: T) => void][] = [];
+    let timer: NodeJS.Timeout;
+    const cleanup = () => {
+      clearTimeout(timer);
+      for (const [s, h] of handlers) s.off(event, h);
+    };
+    timer = setTimeout(() => {
+      cleanup();
+      reject(new Error(`等待任意 ${event} 超时`));
+    }, timeoutMs);
+    for (const s of sockets) {
+      const handler = (payload: T) => {
+        if (filter && !filter(payload)) return;
+        cleanup();
+        resolve(payload);
+      };
+      handlers.push([s, handler]);
+      s.on(event, handler);
+    }
+  });
+}
+
+/** 自动替某玩家应答除选角外的所有提示（断线回归测试用） */
+function autoPlay(socket: Socket): void {
+  socket.on('prompt', (p: { kind: string; promptId: string; cardChoices?: string[]; playerChoices?: string[] }) => {
+    if (p.kind === 'choose_character') return;
+    let action: Record<string, unknown>;
+    switch (p.kind) {
+      case 'play_phase':
+        action = { type: 'end_play' };
+        break;
+      case 'discard':
+      case 'choose_cards':
+        action = { type: 'choose_cards', cardIds: (p.cardChoices ?? []).slice(0, 1) };
+        break;
+      case 'choose_player':
+        action = { type: 'choose_player', playerId: p.playerChoices?.[0] ?? '' };
+        break;
+      default:
+        action = { type: 'respond', option: 'decline' };
+    }
+    socket.emit('action', { promptId: p.promptId, action });
+  });
+}
+
 /** 组一个 4 人房间并开局（返回 4 个已连接的 socket + 房间信息） */
-async function setupRoomWith4Players(opts: { responseTimeoutMs?: number; maxTurns?: number } = {}): Promise<{ sockets: Socket[]; roomCode: string; playerIds: string[]; tokens: string[] }> {
+async function setupRoomWith4Players(
+  opts: {
+    responseTimeoutMs?: number;
+    maxTurns?: number;
+    /** 出牌阶段超时；默认 30ms 让"全员不操作"测试能自然推进 */
+    playPhaseTimeoutMs?: number | null;
+    /** 自动应答除该座位外玩家的提示（该座位留作断线场景） */
+    autoPlayExcept?: number;
+  } = {},
+): Promise<{ sockets: Socket[]; roomCode: string; playerIds: string[]; tokens: string[] }> {
   const sockets: Socket[] = [];
   const roomCodes: string[] = [];
   const playerIds: string[] = [];
@@ -104,9 +162,15 @@ async function setupRoomWith4Players(opts: { responseTimeoutMs?: number; maxTurn
     });
   }
   // 房主开局（短超时加速测试；maxTurns 限定回合数防无限循环）
+  // playPhaseTimeoutMs 默认 30ms：出牌阶段默认"不限时"，全员不操作时必须显式开倒计时才能推进
+  const playPhaseTimeoutMs = opts.playPhaseTimeoutMs === undefined ? 30 : opts.playPhaseTimeoutMs;
+  for (const [i, s] of sockets.entries()) {
+    if (opts.autoPlayExcept !== undefined && i !== opts.autoPlayExcept) autoPlay(s);
+  }
   const r = await ack<{ error?: string }>(sockets[0] as Socket, 'start', {
     config: {
       responseTimeoutMs: opts.responseTimeoutMs ?? 50,
+      playPhaseTimeoutMs,
       ...(opts.maxTurns != null ? { maxTurns: opts.maxTurns } : {}),
     },
   });
@@ -174,6 +238,56 @@ describe('完整对局（S6-S8、S13）', () => {
         if (p.alive && !p.identityVisible) expect(p.identity).toBeNull();
       }
     }
+    sockets.forEach((s) => s.disconnect());
+  });
+});
+
+describe('P0 稳定性回归', () => {
+  it('4 人全程不操作：6 回合内必须出 gameEnd（弃牌/五谷/出牌提示都有兜底）', { timeout: 30_000 }, async () => {
+    const startedAt = Date.now();
+    const { sockets } = await setupRoomWith4Players({ maxTurns: 6, responseTimeoutMs: 30 });
+    const ender = await waitFor<{ identities: unknown[] }>(sockets[0] as Socket, 'gameEnd', 25_000);
+    expect(ender.identities).toHaveLength(4);
+    expect(Date.now() - startedAt).toBeLessThan(25_000);
+    sockets.forEach((s) => s.disconnect());
+  });
+
+  it('任意提示挂起期间断线：取消挂起 + 托管后 25 秒内继续对局', { timeout: 40_000 }, async () => {
+    // 响应超时 5 分钟：gameEnd 只可能来自"断线取消挂起提示 + 托管"，而不是等提示超时
+    const { sockets } = await setupRoomWith4Players({
+      maxTurns: 4,
+      responseTimeoutMs: 300_000,
+      playPhaseTimeoutMs: null, // 出牌阶段不限时（最坏情况：只有断线取消能解开）
+      autoPlayExcept: 3,
+    });
+    // 等 p3 真正拿到一条挂起提示（其回合的出牌阶段）后立刻断线
+    await waitFor<{ kind: string }>(sockets[3] as Socket, 'prompt', 10_000, (p) => p.kind !== 'choose_character');
+    sockets[3]?.disconnect();
+    // 其余玩家自动应答；若 p3 的挂起提示未被取消，这里会一直等到 25s 超时
+    const ender = await waitFor<{ identities: unknown[] }>(sockets[0] as Socket, 'gameEnd', 25_000);
+    expect(ender.identities).toHaveLength(4);
+    sockets.forEach((s) => s.disconnect());
+  });
+
+  it('看门狗：90 秒无状态变化时取消挂起提示强制推进', { timeout: 30_000 }, async () => {
+    const { sockets, roomCode } = await setupRoomWith4Players({
+      maxTurns: 6,
+      responseTimeoutMs: 5000,
+      playPhaseTimeoutMs: null, // 不限时 → 无人操作时提示永久挂起
+    });
+    await waitForAny<{ kind: string }>(sockets, 'prompt', 8000, (p) => p.kind !== 'choose_character');
+    const room = manager.getRoom(roomCode);
+    expect(room).toBeDefined();
+    room!.lastActivityAt = Date.now() - 91_000; // 模拟 90s 无进展
+    const logP = waitForAny<{ type: string; data: { line: string } }>(
+      sockets,
+      'gameEvent',
+      5000,
+      (e) => e.type === 'log' && e.data.line.includes('看门狗'),
+    );
+    manager.checkWatchdog();
+    const log = await logP;
+    expect(log.data.line).toContain('强制推进');
     sockets.forEach((s) => s.disconnect());
   });
 });
