@@ -214,7 +214,32 @@ export class RoomManager {
         });
       }
       this.host.broadcastRoom(room.roomCode, 'roomUpdate', this.roomSummary(room));
+      // 最后一名在线玩家也掉线 → 立即判平收尾（否则纯 AI 会以最大速度空转，见方法注释）
+      this.endIfAllOffline(room);
     }
+  }
+
+  /**
+   * 全员离线收尾。
+   *
+   * 托管 AI 在出牌阶段只会 end_play、不造成伤害，对局没有终止条件；继续跑会让
+   * 引擎以微任务速度无限空转（事件循环被打满、/healthz 超时、新连接进不来）。
+   * 选"判平"而不是"暂停"：暂停需要保留可恢复的引擎执行栈与计时器，恢复路径更复杂；
+   * 判平后引擎从 await 中返回、run() 结束，房间由 sweepDisconnected 清理。
+   */
+  private endIfAllOffline(room: Room): void {
+    if (room.phase !== 'playing' || !room.state || room.state.gameEnded) return;
+    if (room.seats.some((s) => s.connected)) return;
+    room.state.gameEnded = true;
+    room.state.winnerCamp = null;
+    room.state.winnerDescription = '全员离线，对局判平';
+    room.phase = 'ended';
+    room.input?.cancelAll(); // 解开引擎当前 await，让 run() 尽快返回
+    this.host.broadcastGameEvent(room.roomCode, {
+      type: 'log',
+      data: { line: room.state.winnerDescription, meta: { type: 'game_end' } },
+    });
+    this.broadcastGameEnd(room);
   }
 
   /** 周期清理：断线超 5 分钟的座位在对局中保持托管至结束；lobby 阶段直接移除 */
@@ -371,6 +396,12 @@ export class RoomManager {
     });
     this.broadcastViews(room.roomCode); // 初始视图（身份/座位）
 
+    // 开局瞬间已无人在线（刷新/断线恰好发生在 starting 阶段）：不启动引擎，直接判平
+    if (!room.seats.some((s) => s.connected)) {
+      this.endIfAllOffline(room);
+      return;
+    }
+
     await room.engine.run();
 
     // 看门狗可能已判平并结算过（引擎悬挂在无法推进的等待上时），避免重复广播
@@ -386,9 +417,17 @@ export class RoomManager {
 
   /** 结算广播（引擎自然结束 / 看门狗判平共用） */
   private broadcastGameEnd(room: Room): void {
+    const summary = this.buildGameEndSummary(room);
+    if (!summary) return;
+    this.host.broadcastRoom(room.roomCode, 'gameEnd', summary);
+    this.host.broadcastRoom(room.roomCode, 'roomUpdate', this.roomSummary(room));
+  }
+
+  /** 结算摘要（广播 / 刷新后重连恢复结算屏复用） */
+  private buildGameEndSummary(room: Room) {
     const state = room.state;
-    if (!state) return;
-    const summary = {
+    if (!state) return null;
+    return {
       winnerCamp: state.winnerCamp,
       winnerDescription: state.winnerDescription,
       identities: state.players.map((p) => ({
@@ -399,8 +438,13 @@ export class RoomManager {
         alive: p.alive,
       })),
     };
-    this.host.broadcastRoom(room.roomCode, 'gameEnd', summary);
-    this.host.broadcastRoom(room.roomCode, 'roomUpdate', this.roomSummary(room));
+  }
+
+  /** 已结束对局的结算摘要（重连时随 ack 下发；未结束为 null） */
+  getGameEndSummary(roomCode: string) {
+    const room = this.rooms.get(roomCode.toUpperCase());
+    if (!room?.state?.gameEnded) return null;
+    return this.buildGameEndSummary(room);
   }
 
   /** 选角阶段由引擎自行处理（characterSelection）；此处仅暴露给 gateway 校验 action */
@@ -436,8 +480,8 @@ export class RoomManager {
 
   /** 引擎日志 → gameEvent 广播 + 视图刷新 */
   onEngineLog(roomCode: string, line: string, meta?: Record<string, unknown>): void {
-    const room = this.rooms.get(roomCode);
-    if (room) room.lastActivityAt = Date.now(); // 引擎推进：看门狗重新计时
+    // 注意：这里不能刷新 lastActivityAt —— 纯 AI 空转时每回合都在写日志，
+    // 用日志判活会让看门狗永远认为对局"有进展"。判活只认玩家动作/连接变化。
     const visibleTo = meta?.visibleTo as string[] | undefined;
     if (visibleTo && visibleTo.length > 0) {
       // 定向日志：仅发给可见玩家（猜色结果等私密信息不进公共频道）

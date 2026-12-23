@@ -48,20 +48,20 @@ describe('SocketInputProvider 超时语义', () => {
     await expect(pending).resolves.toEqual({ type: 'end_play' });
   });
 
-  it('托管中的出牌阶段立即结束回合（不会反复返回 decline 死循环）', async () => {
+  it('托管中的出牌阶段结束回合（让出事件循环后返回 end_play，不会反复 decline 死循环）', async () => {
     const provider = new SocketInputProvider(EMITTER, { responseTimeoutMs: 20_000 });
     provider.setAI('p1', true);
-    await expect(
-      provider.request({
-        requestId: 'r2',
-        playerId: 'p1',
-        kind: 'play_phase',
-        text: '请出牌',
-        openPlay: true,
-        deadlineMs: null,
-        onTimeout: 'end_turn',
-      }),
-    ).resolves.toEqual({ type: 'end_play' });
+    const pending = provider.request({
+      requestId: 'r2',
+      playerId: 'p1',
+      kind: 'play_phase',
+      text: '请出牌',
+      openPlay: true,
+      deadlineMs: null,
+      onTimeout: 'end_turn',
+    });
+    await vi.advanceTimersByTimeAsync(0); // AI 默认动作走 setTimeout(0)：避免纯 AI 微任务链饿死 I/O
+    await expect(pending).resolves.toEqual({ type: 'end_play' });
   });
 
   it('弃牌请求超时返回 decline（引擎据此随机兜底弃牌）', async () => {

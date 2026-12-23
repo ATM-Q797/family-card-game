@@ -513,9 +513,11 @@ export class GameEngine implements EngineHost {
   /** 从牌堆抽一张（牌堆空则洗入弃牌堆；两堆皆空返回 null） */
   private drawCard(): ICard | null {
     if (this.state.deckCards.length === 0) {
-      if (this.state.discardCards.length === 0) return null;
-      this.state.deckCards = rngShuffle(this.rng, this.state.discardCards);
-      this.state.discardCards = [];
+      // 处理区亮牌（五谷丰登待选）不参与洗牌回收，否则选牌中途牌会凭空消失
+      const recyclable = this.state.discardCards.filter((c) => c.location !== 'processing');
+      if (recyclable.length === 0) return null;
+      this.state.deckCards = rngShuffle(this.rng, recyclable);
+      this.state.discardCards = this.state.discardCards.filter((c) => c.location === 'processing');
       for (const c of this.state.deckCards) {
         c.location = 'deck';
         c.ownerPlayerId = null;
@@ -1021,7 +1023,11 @@ export class GameEngine implements EngineHost {
         for (let i = 0; i < count; i++) {
           const c = this.drawCard();
           if (c) {
+            // 亮牌必须进入弃牌堆容器（location='processing'）：视图的 processingCards 从这里过滤，
+            // 否则客户端中央区恒为空、无法点选
             c.location = 'processing';
+            c.ownerPlayerId = null;
+            this.state.discardCards.push(c);
             revealed.push(c);
           }
         }
@@ -1052,6 +1058,8 @@ export class GameEngine implements EngineHost {
             const idx = revealed.findIndex((c) => c.cardId === pickedId && c.location === 'processing');
             if (idx >= 0) {
               const picked = revealed[idx] as ICard;
+              const di = this.state.discardCards.indexOf(picked);
+              if (di >= 0) this.state.discardCards.splice(di, 1); // 离开处理区（避免残留在弃牌堆）
               picked.location = 'hand';
               picked.ownerPlayerId = t.playerId;
               t.handCards.push(picked);
@@ -1060,7 +1068,8 @@ export class GameEngine implements EngineHost {
           }
         }
         for (const c of revealed) {
-          if (c.location === 'processing') this.moveCardToDiscard(c);
+          // 剩余牌亮出时已放入弃牌堆，这里只需把 location 从 processing 改成 discard
+          if (c.location === 'processing') c.location = 'discard';
         }
         break;
       }

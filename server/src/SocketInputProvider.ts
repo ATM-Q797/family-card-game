@@ -124,7 +124,11 @@ export class SocketInputProvider implements InputProvider {
   request(req: ActionRequest): Promise<PlayerAction> {
     // 托管中：立即默认行为
     if (this.isAI(req.playerId)) {
-      return Promise.resolve(this.defaultAction(req));
+      // 必须让出事件循环：纯 AI 对局若用 Promise.resolve 连成无限微任务链，
+      // 会饿死 socket 收包、看门狗定时器与 /healthz（表现为 CPU 100%）
+      return new Promise<PlayerAction>((resolve) => {
+        setTimeout(() => resolve(this.defaultAction(req)), 0);
+      });
     }
     if (process.env.SIP_DEBUG)
       console.log(`[SIP] ${Date.now() % 100000} req ${req.requestId} ${req.kind} -> ${req.playerId} deadline=${req.deadlineMs === null ? 'none' : req.deadlineMs ?? this.options.responseTimeoutMs} onTimeout=${req.onTimeout ?? 'undefined'}`);
