@@ -10,12 +10,12 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { io as ioClient, type Socket } from 'socket.io-client';
-import { createServer } from 'node:http';
 import { Server } from 'socket.io';
 import { attachGateway } from '../src/gateway.js';
+import { createHttpServer } from '../src/http.js';
 import type { GameView } from '@jiarenpai/shared';
 
-let httpServer: ReturnType<typeof createServer>;
+let httpServer: ReturnType<typeof createHttpServer>;
 let ioServer: Server;
 let manager: ReturnType<typeof attachGateway>;
 let port: number;
@@ -42,7 +42,7 @@ function waitFor<T>(socket: Socket, event: string, timeoutMs = 5000, filter?: (p
 }
 
 beforeAll(async () => {
-  httpServer = createServer();
+  httpServer = createHttpServer();
   ioServer = new Server(httpServer, { cors: { origin: '*' } });
   manager = attachGateway(ioServer);
   await new Promise<void>((resolve) => {
@@ -107,6 +107,46 @@ function autoPlay(socket: Socket): void {
     }
     socket.emit('action', { promptId: p.promptId, action });
   });
+}
+
+/** 等待任意一个 socket 收到某事件，并返回是哪个 socket（多客户端场景） */
+function waitForAnyIndexed<T>(
+  sockets: Socket[],
+  event: string,
+  timeoutMs = 5000,
+  filter?: (payload: T) => boolean,
+): Promise<{ index: number; payload: T }> {
+  return new Promise((resolve, reject) => {
+    const handlers: [Socket, (payload: T) => void][] = [];
+    let timer: NodeJS.Timeout;
+    const cleanup = () => {
+      clearTimeout(timer);
+      for (const [s, h] of handlers) s.off(event, h);
+    };
+    timer = setTimeout(() => {
+      cleanup();
+      reject(new Error(`等待任意 ${event} 超时`));
+    }, timeoutMs);
+    sockets.forEach((s, index) => {
+      const handler = (payload: T) => {
+        if (filter && !filter(payload)) return;
+        cleanup();
+        resolve({ index, payload });
+      };
+      handlers.push([s, handler]);
+      s.on(event, handler);
+    });
+  });
+}
+
+/** 轮询等待条件成立（异步事件断言用） */
+async function waitUntil(cond: () => boolean, timeoutMs = 3000, stepMs = 50): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (cond()) return;
+    await new Promise((r) => setTimeout(r, stepMs));
+  }
+  if (!cond()) throw new Error('等待条件超时');
 }
 
 /** 组一个 4 人房间并开局（返回 4 个已连接的 socket + 房间信息） */
@@ -288,6 +328,54 @@ describe('P0 稳定性回归', () => {
     manager.checkWatchdog();
     const log = await logP;
     expect(log.data.line).toContain('强制推进');
+    sockets.forEach((s) => s.disconnect());
+  });
+});
+
+describe('第二轮回归（全员离线 / 刷新恢复）', () => {
+  it('全员离线：对局立即判平、停止空转，/healthz 正常', { timeout: 30_000 }, async () => {
+    const { sockets, roomCode } = await setupRoomWith4Players({
+      responseTimeoutMs: 600_000, // 不靠提示超时推进（纯 AI 会无限 end_play 空转）
+      playPhaseTimeoutMs: null,
+    });
+    // 等对局真正进入回合流程（避免在选角阶段就全员掉线）
+    await waitForAny<{ kind: string }>(sockets, 'prompt', 10_000, (p) => p.kind !== 'choose_character');
+    sockets.forEach((s) => s.disconnect());
+    // 全员离线后应立刻判平收尾
+    await waitUntil(() => manager.getRoom(roomCode)?.phase === 'ended');
+    const room = manager.getRoom(roomCode);
+    expect(room?.state?.gameEnded).toBe(true);
+    expect(room?.state?.winnerDescription).toContain('离线');
+    // 不再空转：回合数必须停止增长（否则服务端 CPU 打满、健康检查超时）
+    const turns = room?.state?.turnNumber ?? 0;
+    await new Promise((r) => setTimeout(r, 300));
+    expect(room?.state?.turnNumber).toBe(turns);
+    // 健康检查可用
+    const res = await fetch(`http://localhost:${port}/healthz`, { signal: AbortSignal.timeout(2000) });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('ok');
+  });
+
+  it('刷新恢复：重连后补发仍挂起的提示（不因界面未就绪丢失）', { timeout: 30_000 }, async () => {
+    const { sockets, roomCode, tokens } = await setupRoomWith4Players({
+      responseTimeoutMs: 600_000,
+      playPhaseTimeoutMs: null,
+    });
+    const { index, payload } = await waitForAnyIndexed<{ promptId: string; kind: string }>(
+      sockets,
+      'prompt',
+      10_000,
+      (p) => p.kind !== 'choose_character',
+    );
+    // 模拟刷新：新 socket 先完成 token 重绑（旧连接可能还没触发 disconnect）
+    const sNew = connect();
+    const resentP = waitFor<{ promptId: string; reconnected?: boolean }>(sNew, 'prompt', 5000);
+    const r = await ack<{ error?: string }>(sNew, 'reconnect', { roomCode, token: tokens[index] });
+    expect(r.error).toBeUndefined();
+    const resent = await resentP;
+    expect(resent.promptId).toBe(payload.promptId);
+    expect(resent.reconnected).toBe(true);
+    sNew.disconnect();
     sockets.forEach((s) => s.disconnect());
   });
 });

@@ -104,7 +104,8 @@ export function getViewForPlayer(state: IGameState, viewOf: string, logTail = 30
     currentPlayerId: state.currentPlayerId,
     viewOf,
     deckCount: state.deckCards.length,
-    discardCount: state.discardCards.length,
+    // 处理区亮牌虽然放在 discardCards 容器里，但不算"已弃置"
+    discardCount: state.discardCards.filter((c) => c.location !== 'processing').length,
     gameEnded: state.gameEnded,
     winnerCamp: state.winnerCamp,
     winnerDescription: state.winnerDescription,

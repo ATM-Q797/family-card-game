@@ -210,18 +210,23 @@ export class GameClient {
     return this.creds;
   }
 
-  /** 断线重连（凭 token） */
-  async reconnect(): Promise<{ room: RoomSummary; view: GameView | null }> {
+  /** 断线重连（凭 token）；已结束的对局会带回结算摘要，供刷新后恢复结算屏 */
+  async reconnect(): Promise<{ room: RoomSummary; view: GameView | null; gameEnd: GameEndSummary | null }> {
     const creds = this.creds ?? loadCredentials();
     if (!creds) throw new Error('无本地会话');
     this.creds = creds;
-    const r = await this.request<{ room: RoomSummary; view: GameView | null; error?: string }>('reconnect', {
+    const r = await this.request<{
+      room: RoomSummary;
+      view: GameView | null;
+      gameEnd: GameEndSummary | null;
+      error?: string;
+    }>('reconnect', {
       roomCode: creds.roomCode,
       token: creds.token,
     });
     if (r.error) throw new Error(r.error);
     if (r.view && r.view.seq > this.lastViewSeq) this.lastViewSeq = r.view.seq;
-    return { room: r.room, view: r.view };
+    return { room: r.room, view: r.view, gameEnd: r.gameEnd ?? null };
   }
 
   setReady(ready: boolean): void {

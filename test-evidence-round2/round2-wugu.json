@@ -1,0 +1,7574 @@
+{
+  "checks": {
+    "五谷亮牌在中央区可见（截图证据）": {
+      "pass": true,
+      "detail": "P1 中央区显示 3 张，提示「null」"
+    },
+    "五谷亮牌可点选并成功拿到牌（非超时）": {
+      "pass": false,
+      "detail": "P1 见0/选中0/点不动0/确认0(故意不选)；P2 见4/选中4/点不动0/确认4；P3 见4/选中2/点不动2/确认2；P4 见2/选中2/点不动0/确认2；超时兜底日志 0 条"
+    },
+    "未选牌者仍能超时兜底拿牌（P1）": {
+      "pass": false,
+      "detail": "未见超时兜底日志"
+    },
+    "全员离线后服务端不空转（healthz 可用）": {
+      "pass": true,
+      "detail": "healthz=200；0.3 /usr/local/bin/node --require /workspace/family-card-game-bwq4ho91/node_modules/tsx/dist/preflight.cjs --import file:///workspace/family-card-game-bwq4ho91/node_modules/tsx/dist/loader.mjs src/index.ts"
+    },
+    "全员离线 → 判平结算（重连直接看到结算屏）": {
+      "pass": false,
+      "detail": "结算标题：(无)"
+    }
+  },
+  "issues": [],
+  "shots": [
+    {
+      "t": 59,
+      "page": 1,
+      "visible": 3,
+      "hint": "【五谷丰登】亮出的牌 — 点选后确认",
+      "prompt": null
+    }
+  ],
+  "rounds": [
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 3,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 3,
+      "prompt": "✓ 已确认（choose_cards），等待结算…"
+    },
+    {
+      "player": 3,
+      "visible": 3,
+      "prompt": "弃置 3 张手牌（手牌数 6 > 体力 3）"
+    },
+    {
+      "player": 4,
+      "visible": 3,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 2,
+      "prompt": "✓ 已确认（decline），等待结算…"
+    },
+    {
+      "player": 1,
+      "visible": 2,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 2,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 2,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 4,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    },
+    {
+      "player": 1,
+      "visible": 1,
+      "prompt": null
+    },
+    {
+      "player": 3,
+      "visible": 1,
+      "prompt": "从【五谷丰登】中选择 1 张牌加入手牌⏳ 10s"
+    }
+  ],
+  "roomCode": "CJJF4X",
+  "wuguLines": [
+    "大哥 摸了 2 张牌大哥 进入出牌阶段大哥 结束出牌阶段大哥 进入弃牌阶段大哥 需要弃置 3 张手牌大哥 超时未弃牌，系统随机弃置 3 张手牌大哥 进入回合结束阶段—— 小妹 的第 11 回合 ——小妹 进入准备阶段小妹 进入判定阶段小妹 进入摸牌阶段小妹 摸了 2 张牌小妹 进入出牌阶段小妹 使用【杀】小妹 对 阿妈 出【杀】阿妈 受到 1 点伤害（小妹）小妹 结束出牌阶段小妹 进入弃牌阶段小妹 需要弃置 2 张手牌小妹 超时未弃牌，系统随机弃置 2 张手牌小妹 进入回合结束阶段—— 阿妈 的第 12 回合 ——阿妈 进入准备阶段阿妈 进入判定阶段阿妈 进入摸牌阶段阿妈 摸了 2 张牌阿妈 进入出牌阶段阿妈 使用【五谷丰登】【五谷丰登】亮出：桃、方天画戟、丈八蛇矛阿妈 获得了【桃】",
+    "大哥 进入出牌阶段大哥 结束出牌阶段大哥 进入弃牌阶段大哥 需要弃置 3 张手牌大哥 超时未弃牌，系统随机弃置 3 张手牌大哥 进入回合结束阶段—— 小妹 的第 11 回合 ——小妹 进入准备阶段小妹 进入判定阶段小妹 进入摸牌阶段小妹 摸了 2 张牌小妹 进入出牌阶段小妹 使用【杀】小妹 对 阿妈 出【杀】阿妈 受到 1 点伤害（小妹）小妹 结束出牌阶段小妹 进入弃牌阶段小妹 需要弃置 2 张手牌小妹 超时未弃牌，系统随机弃置 2 张手牌小妹 进入回合结束阶段—— 阿妈 的第 12 回合 ——阿妈 进入准备阶段阿妈 进入判定阶段阿妈 进入摸牌阶段阿妈 摸了 2 张牌阿妈 进入出牌阶段阿妈 使用【五谷丰登】【五谷丰登】亮出：桃、方天画戟、丈八蛇矛阿妈 获得了【桃】大哥 获得了【方天画戟】",
+    "大哥 结束出牌阶段大哥 进入弃牌阶段大哥 需要弃置 3 张手牌大哥 超时未弃牌，系统随机弃置 3 张手牌大哥 进入回合结束阶段—— 小妹 的第 11 回合 ——小妹 进入准备阶段小妹 进入判定阶段小妹 进入摸牌阶段小妹 摸了 2 张牌小妹 进入出牌阶段小妹 使用【杀】小妹 对 阿妈 出【杀】阿妈 受到 1 点伤害（小妹）小妹 结束出牌阶段小妹 进入弃牌阶段小妹 需要弃置 2 张手牌小妹 超时未弃牌，系统随机弃置 2 张手牌小妹 进入回合结束阶段—— 阿妈 的第 12 回合 ——阿妈 进入准备阶段阿妈 进入判定阶段阿妈 进入摸牌阶段阿妈 摸了 2 张牌阿妈 进入出牌阶段阿妈 使用【五谷丰登】【五谷丰登】亮出：桃、方天画戟、丈八蛇矛阿妈 获得了【桃】大哥 获得了【方天画戟】小妹 获得了【丈八蛇矛】",
+    "大哥 超时未弃牌，系统随机弃置 3 张手牌大哥 进入回合结束阶段—— 小妹 的第 11 回合 ——小妹 进入准备阶段小妹 进入判定阶段小妹 进入摸牌阶段小妹 摸了 2 张牌小妹 进入出牌阶段小妹 使用【杀】小妹 对 阿妈 出【杀】阿妈 受到 1 点伤害（小妹）小妹 结束出牌阶段小妹 进入弃牌阶段小妹 需要弃置 2 张手牌小妹 超时未弃牌，系统随机弃置 2 张手牌小妹 进入回合结束阶段—— 阿妈 的第 12 回合 ——阿妈 进入准备阶段阿妈 进入判定阶段阿妈 进入摸牌阶段阿妈 摸了 2 张牌阿妈 进入出牌阶段阿妈 使用【五谷丰登】【五谷丰登】亮出：桃、方天画戟、丈八蛇矛阿妈 获得了【桃】大哥 获得了【方天画戟】小妹 获得了【丈八蛇矛】阿妈 结束出牌阶段阿妈 进入弃牌阶段阿妈 需要弃置 5 张手牌",
+    "—— 小妹 的第 11 回合 ——小妹 进入准备阶段小妹 进入判定阶段小妹 进入摸牌阶段小妹 摸了 2 张牌小妹 进入出牌阶段小妹 使用【杀】小妹 对 阿妈 出【杀】阿妈 受到 1 点伤害（小妹）小妹 结束出牌阶段小妹 进入弃牌阶段小妹 需要弃置 2 张手牌小妹 超时未弃牌，系统随机弃置 2 张手牌小妹 进入回合结束阶段—— 阿妈 的第 12 回合 ——阿妈 进入准备阶段阿妈 进入判定阶段阿妈 进入摸牌阶段阿妈 摸了 2 张牌阿妈 进入出牌阶段阿妈 使用【五谷丰登】【五谷丰登】亮出：桃、方天画戟、丈八蛇矛阿妈 获得了【桃】大哥 获得了【方天画戟】小妹 获得了【丈八蛇矛】阿妈 结束出牌阶段阿妈 进入弃牌阶段阿妈 需要弃置 5 张手牌阿妈 超时未弃牌，系统随机弃置 5 张手牌阿妈 进入回合结束阶段",
+    "小妹 需要弃置 2 张手牌小妹 超时未弃牌，系统随机弃置 2 张手牌小妹 进入回合结束阶段—— 阿妈 的第 12 回合 ——阿妈 进入准备阶段阿妈 进入判定阶段阿妈 进入摸牌阶段阿妈 摸了 2 张牌阿妈 进入出牌阶段阿妈 使用【五谷丰登】【五谷丰登】亮出：桃、方天画戟、丈八蛇矛阿妈 获得了【桃】大哥 获得了【方天画戟】小妹 获得了【丈八蛇矛】阿妈 结束出牌阶段阿妈 进入弃牌阶段阿妈 需要弃置 5 张手牌阿妈 超时未弃牌，系统随机弃置 5 张手牌阿妈 进入回合结束阶段阿妈 为【养生大师】判定：万箭齐发（club 13）阿妈 的【养生大师】判定失败（非红桃）阿妈 为【养生大师】判定：南蛮入侵（heart 2）阿妈 的【养生大师】判定为红桃，摸 1 张牌阿妈 摸了 1 张牌—— 大哥 的第 13 回合 ——大哥 进入准备阶段大哥 进入判定阶段大哥 进入摸牌阶段大哥 摸了 2 张牌大哥 进入出牌阶段",
+    "小妹 超时未弃牌，系统随机弃置 2 张手牌小妹 进入回合结束阶段—— 阿妈 的第 12 回合 ——阿妈 进入准备阶段阿妈 进入判定阶段阿妈 进入摸牌阶段阿妈 摸了 2 张牌阿妈 进入出牌阶段阿妈 使用【五谷丰登】【五谷丰登】亮出：桃、方天画戟、丈八蛇矛阿妈 获得了【桃】大哥 获得了【方天画戟】小妹 获得了【丈八蛇矛】阿妈 结束出牌阶段阿妈 进入弃牌阶段阿妈 需要弃置 5 张手牌阿妈 超时未弃牌，系统随机弃置 5 张手牌阿妈 进入回合结束阶段阿妈 为【养生大师】判定：万箭齐发（club 13）阿妈 的【养生大师】判定失败（非红桃）阿妈 为【养生大师】判定：南蛮入侵（heart 2）阿妈 的【养生大师】判定为红桃，摸 1 张牌阿妈 摸了 1 张牌—— 大哥 的第 13 回合 ——大哥 进入准备阶段大哥 进入判定阶段大哥 进入摸牌阶段大哥 摸了 2 张牌大哥 进入出牌阶段大哥 使用【杀】",
+    "小妹 进入回合结束阶段—— 阿妈 的第 12 回合 ——阿妈 进入准备阶段阿妈 进入判定阶段阿妈 进入摸牌阶段阿妈 摸了 2 张牌阿妈 进入出牌阶段阿妈 使用【五谷丰登】【五谷丰登】亮出：桃、方天画戟、丈八蛇矛阿妈 获得了【桃】大哥 获得了【方天画戟】小妹 获得了【丈八蛇矛】阿妈 结束出牌阶段阿妈 进入弃牌阶段阿妈 需要弃置 5 张手牌阿妈 超时未弃牌，系统随机弃置 5 张手牌阿妈 进入回合结束阶段阿妈 为【养生大师】判定：万箭齐发（club 13）阿妈 的【养生大师】判定失败（非红桃）阿妈 为【养生大师】判定：南蛮入侵（heart 2）阿妈 的【养生大师】判定为红桃，摸 1 张牌阿妈 摸了 1 张牌—— 大哥 的第 13 回合 ——大哥 进入准备阶段大哥 进入判定阶段大哥 进入摸牌阶段大哥 摸了 2 张牌大哥 进入出牌阶段大哥 使用【杀】大哥 对 阿妈 出【杀】",
+    "阿妈 进入准备阶段阿妈 进入判定阶段阿妈 进入摸牌阶段阿妈 摸了 2 张牌阿妈 进入出牌阶段阿妈 使用【五谷丰登】【五谷丰登】亮出：桃、方天画戟、丈八蛇矛阿妈 获得了【桃】大哥 获得了【方天画戟】小妹 获得了【丈八蛇矛】阿妈 结束出牌阶段阿妈 进入弃牌阶段阿妈 需要弃置 5 张手牌阿妈 超时未弃牌，系统随机弃置 5 张手牌阿妈 进入回合结束阶段阿妈 为【养生大师】判定：万箭齐发（club 13）阿妈 的【养生大师】判定失败（非红桃）阿妈 为【养生大师】判定：南蛮入侵（heart 2）阿妈 的【养生大师】判定为红桃，摸 1 张牌阿妈 摸了 1 张牌—— 大哥 的第 13 回合 ——大哥 进入准备阶段大哥 进入判定阶段大哥 进入摸牌阶段大哥 摸了 2 张牌大哥 进入出牌阶段大哥 使用【杀】大哥 对 阿妈 出【杀】阿妈 受到 1 点伤害（大哥）[dying] 阿妈 进入濒死状态！",
+    "阿妈 进入判定阶段阿妈 进入摸牌阶段阿妈 摸了 2 张牌阿妈 进入出牌阶段阿妈 使用【五谷丰登】【五谷丰登】亮出：桃、方天画戟、丈八蛇矛阿妈 获得了【桃】大哥 获得了【方天画戟】小妹 获得了【丈八蛇矛】阿妈 结束出牌阶段阿妈 进入弃牌阶段阿妈 需要弃置 5 张手牌阿妈 超时未弃牌，系统随机弃置 5 张手牌阿妈 进入回合结束阶段阿妈 为【养生大师】判定：万箭齐发（club 13）阿妈 的【养生大师】判定失败（非红桃）阿妈 为【养生大师】判定：南蛮入侵（heart 2）阿妈 的【养生大师】判定为红桃，摸 1 张牌阿妈 摸了 1 张牌—— 大哥 的第 13 回合 ——大哥 进入准备阶段大哥 进入判定阶段大哥 进入摸牌阶段大哥 摸了 2 张牌大哥 进入出牌阶段大哥 使用【杀】大哥 对 阿妈 出【杀】阿妈 受到 1 点伤害（大哥）[dying] 阿妈 进入濒死状态！[death] 阿妈（大橘）阵亡，身份为【内奸】"
+  ],
+  "clickLogs": [
+    "03:11:02 五谷 点选成功并确认；亮牌=3",
+    "03:11:02 五谷 点选成功并确认；亮牌=1",
+    "03:11:02 五谷 点选成功并确认；亮牌=2",
+    "03:11:36 五谷 点选成功并确认；亮牌=3",
+    "03:11:36 五谷 点选成功并确认；亮牌=2",
+    "03:11:36 五谷 点选成功并确认；亮牌=1"
+  ],
+  "afterOffline": {
+    "end": false,
+    "endTitle": null,
+    "game": false,
+    "top": null
+  },
+  "consoleErrors": []
+}

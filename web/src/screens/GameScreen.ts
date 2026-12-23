@@ -285,7 +285,9 @@ export function renderGameBoard(root: HTMLElement): void {
     }
   }
 
-  void prompt;
+  // 中央亮牌区可能在本次视图更新中被重建（五谷丰登）：选牌点击绑定在 mini-card 上，
+  // 需要把提示条重新渲染一次，把点击事件挂到新节点
+  if (prompt && (prompt.cardChoices?.length ?? 0) > 0) renderPrompt(root, prompt, view);
 }
 
 /**
