@@ -28,8 +28,9 @@ export interface PromptPayload {
   cardChoices?: string[];
   playerChoices?: string[];
   openPlay?: boolean;
-  deadlineMs: number;
-  deadlineAt: number;
+  /** null=不限时（出牌阶段未开倒计时） */
+  deadlineMs: number | null;
+  deadlineAt: number | null;
   meta?: Record<string, unknown>;
 }
 

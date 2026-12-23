@@ -6,7 +6,7 @@
  */
 import type { Server, Socket } from 'socket.io';
 import { getViewForPlayer, type PlayerAction } from '@jiarenpai/shared';
-import { RoomManager, type RoomHost } from './rooms.js';
+import { RoomManager, type RoomHost, type RoomManagerOptions } from './rooms.js';
 
 /** socket.id → { roomCode, playerId } 会话映射 */
 interface Session {
@@ -14,7 +14,7 @@ interface Session {
   playerId: string;
 }
 
-export function attachGateway(io: Server): RoomManager {
+export function attachGateway(io: Server, options: RoomManagerOptions = {}): RoomManager {
   const sessions = new Map<string, Session>(); // socketId → session
 
   const host: RoomHost = {
@@ -36,7 +36,7 @@ export function attachGateway(io: Server): RoomManager {
     },
   };
 
-  const manager = new RoomManager(host);
+  const manager = new RoomManager(host, options);
 
   io.on('connection', (socket: Socket) => {
     socket.emit('hello', { message: '欢迎来到家人牌', time: Date.now() });
@@ -97,6 +97,11 @@ export function attachGateway(io: Server): RoomManager {
       if ('error' in result) return ack?.({ error: result.error });
       const prev = sessions.get(socket.id);
       if (prev) socket.leave(prev.roomCode);
+      // 同一玩家的旧连接（刷新前的 socket，其 disconnect 事件可能还没到）先摘掉会话，
+      // 否则 sendToPlayer 可能把补发提示投到已失效的旧 socket 上
+      for (const [sid, s] of [...sessions]) {
+        if (sid !== socket.id && s.playerId === result.seat.playerId && s.roomCode === roomCode) sessions.delete(sid);
+      }
       sessions.set(socket.id, { roomCode, playerId: result.seat.playerId });
       socket.join(roomCode);
       ack?.({
@@ -104,6 +109,8 @@ export function attachGateway(io: Server): RoomManager {
         playerId: result.seat.playerId,
         room: manager.roomSummary(result.room),
         view: result.room.state ? getViewForPlayer(result.room.state, result.seat.playerId) : null,
+        // 刷新发生在结算后：随 ack 恢复结算屏（否则客户端只有 room 没有 gameEnd，无法渲染）
+        gameEnd: manager.getGameEndSummary(roomCode),
       });
       // 断线期间轮到此玩家的提示已随旧 socket 丢失 → 补发（多步链按序全补，客户端显示最新）
       manager.resendPendingPrompt(roomCode, result.seat.playerId);
@@ -176,6 +183,9 @@ export function attachGateway(io: Server): RoomManager {
   // 周期清理断线座位（每分钟）
   const sweeper = setInterval(() => manager.sweepDisconnected(), 60_000);
   sweeper.unref?.();
+  // 房间级看门狗（15s 巡检；90s 无任何状态变化则强制推进/判平）
+  const watchdog = setInterval(() => manager.checkWatchdog(), 15_000);
+  watchdog.unref?.();
 
   return manager;
 }
@@ -200,12 +210,9 @@ function collectStaleSocketIds(disconnectedId: string, sessions: Map<string, { r
   return stale;
 }
 
-/** 按 playerId 找 socket 并精确发送 */
+/** 按 playerId 找 socket 并精确发送（同一玩家的所有在线 socket 都发，刷新竞态下旧连接可能尚未断开） */
 function sendToPlayer(io: Server, sessions: Map<string, Session>, playerId: string, event: string, payload: unknown): void {
   for (const [socketId, s] of sessions) {
-    if (s.playerId === playerId) {
-      io.to(socketId).emit(event, payload);
-      return;
-    }
+    if (s.playerId === playerId) io.to(socketId).emit(event, payload);
   }
 }

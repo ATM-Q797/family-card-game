@@ -79,6 +79,11 @@ export class GameEngine implements EngineHost {
 
   // ─────────────────────────── 引擎宿主实现 ───────────────────────────
 
+  /** 响应类提示超时（技能内部请求沿用房间配置） */
+  get responseTimeoutMs(): number {
+    return this.config.responseTimeoutMs;
+  }
+
   announce(text: string, meta?: Record<string, unknown>): void {
     const line = meta?.type ? `[${meta.type}] ${text}` : text;
     // 可见性：visibleTo 缺省 = 全员可见；指定 playerId 数组 = 仅这些玩家的视图/日志包含此条
@@ -402,7 +407,7 @@ export class GameEngine implements EngineHost {
         kind: 'play_phase',
         openPlay: true,
         text: '请出牌，或结束出牌阶段',
-        deadlineMs: this.config.playPhaseTimeoutMs ?? undefined,
+        deadlineMs: this.config.playPhaseTimeoutMs, // null=不限时（provider 不装计时器，不回落房间响应超时）
         onTimeout: 'end_turn',
       });
       if (act.type === 'end_play') break;
@@ -437,7 +442,7 @@ export class GameEngine implements EngineHost {
       text: `弃置 ${excess} 张手牌（手牌数 ${p.handCards.length} > 体力 ${p.hpCurrent}）`,
       cardChoices: p.handCards.map((c) => c.cardId),
       deadlineMs: this.config.responseTimeoutMs ?? RESPONSE_TIMEOUT_MS,
-      onTimeout: 'none', // 超时由下方随机兜底弃牌（服务端逻辑，见后）
+      onTimeout: 'decline', // 超时/放弃走下方随机兜底弃牌（不能设 'none'：provider 不装计时器会整局卡死）
     });
     if (act.type === 'choose_cards') {
       const picks = act.cardIds.filter((cid) => p.handCards.some((c) => c.cardId === cid));
@@ -508,9 +513,11 @@ export class GameEngine implements EngineHost {
   /** 从牌堆抽一张（牌堆空则洗入弃牌堆；两堆皆空返回 null） */
   private drawCard(): ICard | null {
     if (this.state.deckCards.length === 0) {
-      if (this.state.discardCards.length === 0) return null;
-      this.state.deckCards = rngShuffle(this.rng, this.state.discardCards);
-      this.state.discardCards = [];
+      // 处理区亮牌（五谷丰登待选）不参与洗牌回收，否则选牌中途牌会凭空消失
+      const recyclable = this.state.discardCards.filter((c) => c.location !== 'processing');
+      if (recyclable.length === 0) return null;
+      this.state.deckCards = rngShuffle(this.rng, recyclable);
+      this.state.discardCards = this.state.discardCards.filter((c) => c.location === 'processing');
       for (const c of this.state.deckCards) {
         c.location = 'deck';
         c.ownerPlayerId = null;
@@ -582,7 +589,17 @@ export class GameEngine implements EngineHost {
         await this.resolveEquipmentCard(player, card);
         break;
     }
-    if (card.location === 'hand') this.moveCardToDiscard(card);
+    // 结算尾部：只有"哪个牌区都不在"的牌才需要入弃牌堆。
+    // 旧实现只看 location==='hand'，牌堆耗尽洗牌后这张牌可能已被别人抽走，
+    // 再塞一次会让同一张牌同时出现在手牌与弃牌堆（五谷/无中生有都能触发）。
+    if (!this.isCardInAnyZone(card)) this.moveCardToDiscard(card);
+  }
+
+  /** 该牌是否已在某个牌区（手牌/装备/判定/牌堆/弃牌堆） */
+  private isCardInAnyZone(card: ICard): boolean {
+    if (card.location === 'equipment' || card.location === 'judge' || card.location === 'deck') return true;
+    if (this.state.discardCards.includes(card)) return true; // 已弃置（可能随后被洗回牌堆再被抽走）
+    return this.state.players.some((p) => p.handCards.includes(card));
   }
 
   /** 出牌合法性校验 */
@@ -1016,7 +1033,11 @@ export class GameEngine implements EngineHost {
         for (let i = 0; i < count; i++) {
           const c = this.drawCard();
           if (c) {
+            // 亮牌必须进入弃牌堆容器（location='processing'）：视图的 processingCards 从这里过滤，
+            // 否则客户端中央区恒为空、无法点选
             c.location = 'processing';
+            c.ownerPlayerId = null;
+            this.state.discardCards.push(c);
             revealed.push(c);
           }
         }
@@ -1032,7 +1053,7 @@ export class GameEngine implements EngineHost {
             text: `从【五谷丰登】中选择 1 张牌加入手牌`,
             cardChoices: remaining(),
             deadlineMs: this.config.responseTimeoutMs ?? RESPONSE_TIMEOUT_MS,
-            onTimeout: 'none', // 超时由下方随机拿一张兜底
+            onTimeout: 'decline', // 超时/放弃走下方随机拿一张兜底
           });
           let pickedId: string | undefined;
           if (actP.type === 'choose_cards' && actP.cardIds[0] && remaining().includes(actP.cardIds[0])) {
@@ -1047,6 +1068,8 @@ export class GameEngine implements EngineHost {
             const idx = revealed.findIndex((c) => c.cardId === pickedId && c.location === 'processing');
             if (idx >= 0) {
               const picked = revealed[idx] as ICard;
+              const di = this.state.discardCards.indexOf(picked);
+              if (di >= 0) this.state.discardCards.splice(di, 1); // 离开处理区（避免残留在弃牌堆）
               picked.location = 'hand';
               picked.ownerPlayerId = t.playerId;
               t.handCards.push(picked);
@@ -1055,7 +1078,8 @@ export class GameEngine implements EngineHost {
           }
         }
         for (const c of revealed) {
-          if (c.location === 'processing') this.moveCardToDiscard(c);
+          // 剩余牌亮出时已放入弃牌堆，这里只需把 location 从 processing 改成 discard
+          if (c.location === 'processing') c.location = 'discard';
         }
         break;
       }

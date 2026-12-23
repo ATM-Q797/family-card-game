@@ -7,7 +7,7 @@
 import { isRedSuit } from '../../data/Enums';
 import type { IPlayer } from '../../data/Interfaces';
 import { ccwOrder } from '../state';
-import { DECLINE_OPTION } from '../prompts';
+import { DECLINE_OPTION, nextRequestId } from '../prompts';
 import { playerHasSkill, type SkillContext, type SkillDefinition } from './SkillManager';
 
 function skillOf(player: IPlayer, skillId: string) {
@@ -156,12 +156,12 @@ const keqindongS2: SkillDefinition = {
     markUsed(ctx.player, 'keqindong_s2');
     const redCards = ctx.player.handCards.filter((c) => isRedSuit(c.suit));
     const pick = await host.request({
-      requestId: `skill_${ctx.player.playerId}_${Date.now()}`,
+      requestId: nextRequestId(),
       playerId: ctx.player.playerId,
       kind: 'choose_cards',
       text: '【烤肠真好吃】弃置一张红色牌，回复一点体力',
       cardChoices: redCards.map((c) => c.cardId),
-      deadlineMs: 20_000,
+      deadlineMs: host.responseTimeoutMs,
       onTimeout: 'decline',
     });
     if (pick.type === 'choose_cards' && pick.cardIds[0] && redCards.some((c) => c.cardId === pick.cardIds[0])) {
@@ -198,12 +198,12 @@ const xiaotingS1: SkillDefinition = {
         const others = host.state.players.filter((x) => x.alive && x.handCards.length > 0);
         if (others.length > 0) {
           const pick = await host.request({
-            requestId: `skill_${p.playerId}_${Date.now()}`,
+            requestId: nextRequestId(),
             playerId: p.playerId,
             kind: 'choose_player',
             text: '【一个巴掌一颗糖】判定黑桃：选择一名玩家弃置其一张手牌',
             playerChoices: others.map((x) => x.playerId),
-            deadlineMs: 20_000,
+            deadlineMs: host.responseTimeoutMs,
             onTimeout: 'decline',
           });
           const target =
@@ -250,23 +250,23 @@ const zengdaS1: SkillDefinition = {
     );
     if (srcChoices.length === 0) return;
     const srcPick = await host.request({
-      requestId: `skill_${p.playerId}_${Date.now()}`,
+      requestId: nextRequestId(),
       playerId: p.playerId,
       kind: 'choose_player',
       text: '【品如的衣服】选择一名有装备的玩家',
       playerChoices: srcChoices.map((x) => x.playerId),
-      deadlineMs: 20_000,
+      deadlineMs: host.responseTimeoutMs,
       onTimeout: 'decline',
     });
     const src = srcPick.type === 'choose_player' ? host.state.players.find((x) => x.playerId === srcPick.playerId) : undefined;
     if (!src || src.equipmentCards.length === 0) return;
     const equipPick = await host.request({
-      requestId: `skill_${p.playerId}_${Date.now()}_2`,
+      requestId: nextRequestId(),
       playerId: p.playerId,
       kind: 'choose_cards',
       text: `选择要移动的装备（${src.playerName}）`,
       cardChoices: src.equipmentCards.map((c) => c.cardId),
-      deadlineMs: 20_000,
+      deadlineMs: host.responseTimeoutMs,
       onTimeout: 'decline',
     });
     const eq = equipPick.type === 'choose_cards' ? src.equipmentCards.find((c) => c.cardId === equipPick.cardIds[0]) : undefined;
@@ -274,12 +274,12 @@ const zengdaS1: SkillDefinition = {
     const destChoices = host.state.players.filter((x) => x.alive && x.playerId !== src.playerId);
     if (destChoices.length === 0) return;
     const destPick = await host.request({
-      requestId: `skill_${p.playerId}_${Date.now()}_3`,
+      requestId: nextRequestId(),
       playerId: p.playerId,
       kind: 'choose_player',
       text: `选择装备移到的玩家`,
       playerChoices: destChoices.map((x) => x.playerId),
-      deadlineMs: 20_000,
+      deadlineMs: host.responseTimeoutMs,
       onTimeout: 'decline',
     });
     const dest = destPick.type === 'choose_player' ? host.state.players.find((x) => x.playerId === destPick.playerId) : undefined;
@@ -314,7 +314,7 @@ const zengdaS2: SkillDefinition = {
     const heartCards = ctx.player.handCards.filter((c) => c.suit === 'heart');
     if (heartCards.length === 0) return;
     const pick = await host.request({
-      requestId: `skill_${ctx.player.playerId}_${Date.now()}`,
+      requestId: nextRequestId(),
       playerId: ctx.player.playerId,
       kind: 'skill_choice',
       text: `【油腻先生】用一张红桃牌抵消受到的伤害？`,
@@ -322,7 +322,7 @@ const zengdaS2: SkillDefinition = {
         ...heartCards.map((c) => ({ id: `use:${c.cardId}`, text: `打出【${c.name}】`, cardId: c.cardId })),
         DECLINE_OPTION,
       ],
-      deadlineMs: 20_000,
+      deadlineMs: host.responseTimeoutMs,
       onTimeout: 'decline',
     });
     if (pick.type === 'respond' && pick.option.startsWith('use:') && pick.option) {
@@ -420,7 +420,7 @@ const cengdezhongS1: SkillDefinition = {
     const same = ctx.player.handCards.find((c) => c.name === ctx.card!.name);
     if (!same) return;
     const pick = await host.request({
-      requestId: `skill_${ctx.player.playerId}_${Date.now()}`,
+      requestId: nextRequestId(),
       playerId: ctx.player.playerId,
       kind: 'skill_choice',
       text: `【杠精本杠】打出【${same.name}】使 ${ctx.card.name} 无效？`,
@@ -428,7 +428,7 @@ const cengdezhongS1: SkillDefinition = {
         { id: 'use', text: `打出【${same.name}】` },
         DECLINE_OPTION,
       ],
-      deadlineMs: 20_000,
+      deadlineMs: host.responseTimeoutMs,
       onTimeout: 'decline',
     });
     if (pick.type === 'respond' && pick.option === 'use') {
@@ -467,12 +467,12 @@ const xiaotingS2: SkillDefinition = {
       await host.useCard(p.playerId, c.cardId, []);
     } else if (alive.length > 0) {
       const pick = await host.request({
-        requestId: `skill_${p.playerId}_${Date.now()}`,
+        requestId: nextRequestId(),
         playerId: p.playerId,
         kind: 'choose_player',
         text: `【我家JW会帮我】选择【${c.name}】的目标`,
         playerChoices: alive.map((x) => x.playerId),
-        deadlineMs: 20_000,
+        deadlineMs: host.responseTimeoutMs,
         onTimeout: 'decline',
       });
       if (pick.type === 'choose_player') {
@@ -509,12 +509,12 @@ const meimeiS1: SkillDefinition = {
     const taken: string[] = [];
     for (let i = 0; i < 3 && options.length > 0; i++) {
       const pick = await host.request({
-        requestId: `skill_${p.playerId}_${Date.now()}_${i}`,
+        requestId: nextRequestId(),
         playerId: p.playerId,
         kind: 'choose_player',
         text: `【共产主义战士】选择第 ${i + 1} 名玩家抽取手牌（剩余 ${options.length} 可选）`,
         playerChoices: options.map((x) => x.playerId),
-        deadlineMs: 20_000,
+        deadlineMs: host.responseTimeoutMs,
         onTimeout: 'decline',
       });
       if (pick.type !== 'choose_player') break;
@@ -538,12 +538,12 @@ const meimeiS1: SkillDefinition = {
     const keqindong = host.state.players.find((x) => x.alive && x.character?.characterId === 'keqindong');
     const giveAway = keqindong && playerHasSkill(p, 'meimei_s3');
     const pickCard = await host.request({
-      requestId: `skill_${p.playerId}_${Date.now()}_discard`,
+      requestId: nextRequestId(),
       playerId: p.playerId,
       kind: 'choose_cards',
       text: giveAway ? `【共产主义战士】选择弃置 1 张牌，或交给 ${keqindong.playerName}（刘氏家族）` : `【共产主义战士】选择弃置 1 张牌`,
       cardChoices: taken,
-      deadlineMs: 20_000,
+      deadlineMs: host.responseTimeoutMs,
       onTimeout: 'decline',
     });
     if (pickCard.type !== 'choose_cards' || !pickCard.cardIds[0]) return;
@@ -552,7 +552,7 @@ const meimeiS1: SkillDefinition = {
     if (!card) return;
     if (giveAway) {
       const givePick = await host.request({
-        requestId: `skill_${p.playerId}_${Date.now()}_give`,
+        requestId: nextRequestId(),
         playerId: p.playerId,
         kind: 'skill_choice',
         text: `将【${card.name}】交给 ${keqindong.playerName}（刘氏家族）还是弃置？`,
@@ -560,7 +560,7 @@ const meimeiS1: SkillDefinition = {
           { id: 'give', text: `交给 ${keqindong.playerName}` },
           { id: 'discard', text: '弃置' },
         ],
-        deadlineMs: 20_000,
+        deadlineMs: host.responseTimeoutMs,
         onTimeout: 'decline',
       });
       if (givePick.type === 'respond' && givePick.option === 'give') {
@@ -589,12 +589,12 @@ const meimeiS2: SkillDefinition = {
     const p = ctx.player;
     if (!host) return;
     const pick = await host.request({
-      requestId: `skill_${p.playerId}_${Date.now()}`,
+      requestId: nextRequestId(),
       playerId: p.playerId,
       kind: 'choose_cards',
       text: '【新闻学大佬】选择一张手牌，不展示当任意牌使用',
       cardChoices: p.handCards.map((c) => c.cardId),
-      deadlineMs: 20_000,
+      deadlineMs: host.responseTimeoutMs,
       onTimeout: 'decline',
     });
     if (pick.type !== 'choose_cards' || !pick.cardIds[0]) return;
@@ -618,7 +618,7 @@ const meimeiS2: SkillDefinition = {
       ['shandian', '闪电', 'jinang'],
     ] as const;
     const declPick = await host.request({
-      requestId: `skill_${p.playerId}_${Date.now()}_2`,
+      requestId: nextRequestId(),
       playerId: p.playerId,
       kind: 'skill_choice',
       text: `【新闻学大佬】声明【${card.name}】为哪张牌？`,
@@ -626,7 +626,7 @@ const meimeiS2: SkillDefinition = {
         ...DECLARATIONS.map(([id, name]) => ({ id, text: name })),
         DECLINE_OPTION,
       ],
-      deadlineMs: 20_000,
+      deadlineMs: host.responseTimeoutMs,
       onTimeout: 'decline',
     });
     if (declPick.type !== 'respond' || !DECLARATIONS.some(([id]) => id === declPick.option)) return;
@@ -636,7 +636,7 @@ const meimeiS2: SkillDefinition = {
     for (const t of ccwOrder(host.state, p.playerId)) {
       if (t.playerId === p.playerId || !t.alive) continue;
       const c2 = await host.request({
-        requestId: `skill_${p.playerId}_${Date.now()}_3_${t.playerId}`,
+        requestId: nextRequestId(),
         playerId: t.playerId,
         kind: 'skill_choice',
         text: `${p.playerName} 声称【${card.name}】是【${DECLARATIONS.find(([id]) => id === declared)?.[1]}】，是否质疑？`,
@@ -644,7 +644,7 @@ const meimeiS2: SkillDefinition = {
           { id: 'challenge', text: '质疑' },
           { id: 'decline', text: '不质疑' },
         ],
-        deadlineMs: 20_000,
+        deadlineMs: host.responseTimeoutMs,
         onTimeout: 'decline',
       });
       if (c2.type === 'respond' && c2.option === 'challenge') {
@@ -674,12 +674,12 @@ const meimeiS2: SkillDefinition = {
       const alive = host.state.players.filter((x) => x.alive && x.playerId !== p.playerId);
       if (alive.length === 0) return;
       const tPick = await host.request({
-        requestId: `skill_${p.playerId}_${Date.now()}_t`,
+        requestId: nextRequestId(),
         playerId: p.playerId,
         kind: 'choose_player',
         text: `选择【${DECLARATIONS.find(([id]) => id === declared)?.[1]}】的目标`,
         playerChoices: alive.map((x) => x.playerId),
-        deadlineMs: 20_000,
+        deadlineMs: host.responseTimeoutMs,
         onTimeout: 'decline',
       });
       if (tPick.type !== 'choose_player') return;
@@ -715,12 +715,12 @@ const ahuaS1: SkillDefinition = {
     const p = ctx.player;
     if (!host) return;
     const pickCard = await host.request({
-      requestId: `skill_${p.playerId}_${Date.now()}`,
+      requestId: nextRequestId(),
       playerId: p.playerId,
       kind: 'choose_cards',
       text: '【发癫】弃置 1 张手牌',
       cardChoices: p.handCards.map((c) => c.cardId),
-      deadlineMs: 20_000,
+      deadlineMs: host.responseTimeoutMs,
       onTimeout: 'decline',
     });
     if (pickCard.type !== 'choose_cards' || !pickCard.cardIds[0]) return;
@@ -729,12 +729,12 @@ const ahuaS1: SkillDefinition = {
     const picks: string[] = [];
     for (let i = 0; i < 2; i++) {
       const pick = await host.request({
-        requestId: `skill_${p.playerId}_${Date.now()}_p${i}`,
+        requestId: nextRequestId(),
         playerId: p.playerId,
         kind: 'choose_player',
         text: `【发癫】选择参与猜颜色的第 ${i + 1} 名角色`,
         playerChoices: others.filter((x) => !picks.includes(x.playerId)).map((x) => x.playerId),
-        deadlineMs: 20_000,
+        deadlineMs: host.responseTimeoutMs,
         onTimeout: 'decline',
       });
       if (pick.type === 'choose_player') picks.push(pick.playerId);
@@ -749,12 +749,12 @@ const ahuaS1: SkillDefinition = {
     for (const g of guessers) {
       if (!g.alive) continue;
       const guess = await host.request({
-        requestId: `skill_${p.playerId}_${Date.now()}_g_${g.playerId}`,
+        requestId: nextRequestId(),
         playerId: g.playerId,
         kind: 'skill_choice',
         text: `【发癫】${g.playerName} 猜下一张判定牌的颜色`,
         options: COLOR_OPTIONS,
-        deadlineMs: 20_000,
+        deadlineMs: host.responseTimeoutMs,
         onTimeout: 'decline',
       });
       if (guess.type !== 'respond' || (guess.option !== 'red' && guess.option !== 'black')) continue;
@@ -797,7 +797,7 @@ const ahuaS2: SkillDefinition = {
     const target = host.state.players.find((p) => p.playerId === ctx.targetId);
     if (!target?.alive) return;
     const pick = await host.request({
-      requestId: `skill_${ctx.player.playerId}_${Date.now()}`,
+      requestId: nextRequestId(),
       playerId: target.playerId,
       kind: 'skill_choice',
       text: `${ctx.player.playerName} 对你发动【男人只有挂在墙上才会老实】`,
@@ -805,7 +805,7 @@ const ahuaS2: SkillDefinition = {
         { id: 'draw', text: '你摸 1 张牌' },
         { id: 'discard', text: `${ctx.player.playerName} 弃 1 张牌` },
       ],
-      deadlineMs: 20_000,
+      deadlineMs: host.responseTimeoutMs,
       onTimeout: 'decline',
     });
     if (pick.type === 'respond' && pick.option === 'draw') {

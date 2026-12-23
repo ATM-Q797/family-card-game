@@ -14,8 +14,8 @@ interface PendingRequest {
   req: ActionRequest;
   resolve: (action: PlayerAction) => void;
   timer: NodeJS.Timeout | null;
-  /** 绝对截止时间（重连补发剩余时长用） */
-  deadlineAt: number;
+  /** 绝对截止时间（重连补发剩余时长用）；null=不限时 */
+  deadlineAt: number | null;
 }
 
 /** SocketInputProvider 的宿主：由 Gateway 提供 emit 能力 */
@@ -63,6 +63,8 @@ export class SocketInputProvider implements InputProvider {
   submit(promptId: string, action: PlayerAction): boolean {
     const pending = this.pending.get(promptId);
     if (!pending) return false;
+    // 统一通知客户端"该提示已结束"：否则客户端会保留旧提示条，界面刷新后复活并继续倒计时
+    this.emitter.emitPromptCancelled(pending.req.playerId, promptId);
     this.cleanup(pending, promptId);
     if (process.env.SIP_DEBUG) console.log(`[SIP] ${Date.now() % 100000} submit ${promptId} <- ${action.type}`);
     pending.resolve(action);
@@ -86,6 +88,15 @@ export class SocketInputProvider implements InputProvider {
     }
   }
 
+  /** 取消全部挂起提示（看门狗强制推进用）；返回取消条数 */
+  cancelAll(): number {
+    let count = 0;
+    for (const promptId of [...this.pending.keys()]) {
+      if (this.cancel(promptId)) count += 1;
+    }
+    return count;
+  }
+
   /**
    * 断线重连补偿：重发该玩家当前全部挂起提示（多步技能链会有多条按序发出）。
    * 断线期间到达的提示原本已 emit 到旧 socket 丢失——客户端以最后收到的为准。
@@ -93,8 +104,8 @@ export class SocketInputProvider implements InputProvider {
   resendPendingTo(playerId: string, send: (payload: Record<string, unknown>) => void): void {
     for (const pending of this.pending.values()) {
       if (pending.req.playerId !== playerId) continue;
-      const timeoutMs = pending.req.deadlineMs ?? this.options.responseTimeoutMs;
-      const remain = Math.max(0, pending.deadlineAt - Date.now());
+      const timeoutMs = pending.req.deadlineMs === null ? null : pending.req.deadlineMs ?? this.options.responseTimeoutMs;
+      const remain = pending.deadlineAt === null ? null : Math.max(0, pending.deadlineAt - Date.now());
       send({
         promptId: pending.req.requestId,
         kind: pending.req.kind,
@@ -115,12 +126,17 @@ export class SocketInputProvider implements InputProvider {
   request(req: ActionRequest): Promise<PlayerAction> {
     // 托管中：立即默认行为
     if (this.isAI(req.playerId)) {
-      return Promise.resolve(this.defaultAction(req));
+      // 必须让出事件循环：纯 AI 对局若用 Promise.resolve 连成无限微任务链，
+      // 会饿死 socket 收包、看门狗定时器与 /healthz（表现为 CPU 100%）
+      return new Promise<PlayerAction>((resolve) => {
+        setTimeout(() => resolve(this.defaultAction(req)), 0);
+      });
     }
     if (process.env.SIP_DEBUG)
-      console.log(`[SIP] ${Date.now() % 100000} req ${req.requestId} ${req.kind} -> ${req.playerId} deadline=${req.deadlineMs ?? this.options.responseTimeoutMs} onTimeout=${req.onTimeout ?? 'undefined'}`);
-    const timeoutMs = req.deadlineMs ?? this.options.responseTimeoutMs;
-    const deadlineAt = Date.now() + timeoutMs;
+      console.log(`[SIP] ${Date.now() % 100000} req ${req.requestId} ${req.kind} -> ${req.playerId} deadline=${req.deadlineMs === null ? 'none' : req.deadlineMs ?? this.options.responseTimeoutMs} onTimeout=${req.onTimeout ?? 'undefined'}`);
+    // deadlineMs=null 表示不限时（出牌阶段配置 null）：不回落房间响应超时
+    const timeoutMs = req.deadlineMs === null ? null : req.deadlineMs ?? this.options.responseTimeoutMs;
+    const deadlineAt = timeoutMs === null ? null : Date.now() + timeoutMs;
     const payload: Record<string, unknown> = {
       promptId: req.requestId,
       kind: req.kind,
@@ -137,11 +153,13 @@ export class SocketInputProvider implements InputProvider {
     return new Promise<PlayerAction>((resolve) => {
       const pending: PendingRequest = { req, resolve, timer: null, deadlineAt };
       this.pending.set(req.requestId, pending);
-      if (req.onTimeout !== 'none' && this.timeoutsEnabled) {
+      if (timeoutMs !== null && req.onTimeout !== 'none' && this.timeoutsEnabled) {
         // +容忍网络抖动（按超时比例，上限 500ms：生产 20s→+500ms；测试短超时按比例）
         const grace = Math.min(500, Math.max(20, Math.floor(timeoutMs * 0.25)));
         pending.timer = setTimeout(() => {
           if (!this.pending.has(req.requestId)) return;
+          // 超时同样要通知客户端清掉提示条（否则前端残留旧提示、倒计时继续走）
+          this.emitter.emitPromptCancelled(req.playerId, req.requestId);
           this.cleanup(pending, req.requestId);
           if (process.env.SIP_DEBUG) console.log(`[SIP] ${Date.now() % 100000} timeout ${req.requestId} ${req.kind}`);
           resolve(this.defaultAction(req));
@@ -157,7 +175,8 @@ export class SocketInputProvider implements InputProvider {
 
   /** 超时/取消时的默认动作 */
   private defaultAction(req: ActionRequest): PlayerAction {
-    if (req.onTimeout === 'end_turn') return { type: 'end_play' };
+    // 开放出牌阶段必须结束回合：返回 decline 会被引擎忽略并立即再次请求（托管时死循环）
+    if (req.kind === 'play_phase' || req.onTimeout === 'end_turn') return { type: 'end_play' };
     return { type: 'respond', option: 'decline' };
   }
 
