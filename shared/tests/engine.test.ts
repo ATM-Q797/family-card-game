@@ -604,6 +604,63 @@ describe('五谷丰登处理区（视图可见）', () => {
   });
 });
 
+describe('出牌结算不重复入弃牌堆（牌堆耗尽洗牌）', () => {
+  /** 空牌堆 + 空弃牌堆 + 只有 p0 一张指定牌：出牌后必然触发洗牌回收 */
+  function emptyDeckFixture(cardToPlay: ICard): Fixture {
+    const fx = makeFixture({ maxTurns: 1, deck: [] });
+    for (const p of fx.state.players) p.handCards.length = 0;
+    fx.state.discardCards.length = 0;
+    fx.at(0).handCards.push(cardToPlay);
+    return fx;
+  }
+
+  it('无中生有：洗回牌堆后又被自己抽到，不应再次进弃牌堆', async () => {
+    const zhong = card('无中生有', { cardId: 'dup_wuzhong' });
+    const fx = emptyDeckFixture(zhong);
+    let played = false;
+    fx.input.add((req) => {
+      if (req.kind === 'play_phase' && req.playerId === 'p0') {
+        if (!played) {
+          played = true;
+          return { type: 'play_card', cardId: 'dup_wuzhong', targets: [] };
+        }
+        return { type: 'end_play' };
+      }
+      return null;
+    });
+    await fx.engine.run();
+    const owners = fx.state.players.filter((p) => p.handCards.some((c) => c.cardId === 'dup_wuzhong'));
+    expect(owners).toHaveLength(1); // 被抽回手牌
+    expect(fx.state.discardCards.some((c) => c.cardId === 'dup_wuzhong')).toBe(false);
+  });
+
+  it('五谷丰登：自身被洗入亮牌区并被拿走，不应再次进弃牌堆', async () => {
+    const wugu = card('五谷丰登', { cardId: 'dup_wugu' });
+    const fx = emptyDeckFixture(wugu);
+    let played = false;
+    fx.input.add((req) => {
+      if (req.kind === 'play_phase' && req.playerId === 'p0') {
+        if (!played) {
+          played = true;
+          return { type: 'play_card', cardId: 'dup_wugu', targets: [] };
+        }
+        return { type: 'end_play' };
+      }
+      if (req.kind === 'choose_cards' && req.text.includes('五谷丰登')) {
+        return { type: 'choose_cards', cardIds: [req.cardChoices?.[0] ?? ''] };
+      }
+      return null;
+    });
+    await fx.engine.run();
+    const owners = fx.state.players.filter((p) => p.handCards.some((c) => c.cardId === 'dup_wugu'));
+    expect(owners).toHaveLength(1); // 亮出后被某名玩家拿走
+    expect(fx.state.discardCards.some((c) => c.cardId === 'dup_wugu')).toBe(false);
+    // 任何牌都不能同时出现在手牌与弃牌堆
+    const handIds = new Set(fx.state.players.flatMap((p) => p.handCards.map((c) => c.cardId)));
+    for (const c of fx.state.discardCards) expect(handIds.has(c.cardId)).toBe(false);
+  });
+});
+
 describe('完整对局集成（无头自动化）', () => {
   it('脚本驱动跑完整局：反贼击杀主公后正确判胜', async () => {
     const fx = makeFixture({

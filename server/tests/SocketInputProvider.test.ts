@@ -79,6 +79,24 @@ describe('SocketInputProvider 超时语义', () => {
     await expect(pending).resolves.toEqual({ type: 'respond', option: 'decline' });
   });
 
+  it('提交成功与超时都会发 promptCancelled（客户端据此清提示条，避免旧提示复活）', async () => {
+    const cancelled: string[] = [];
+    const provider = new SocketInputProvider(
+      { emitPrompt: () => {}, emitPromptCancelled: (_pid, promptId) => cancelled.push(promptId) },
+      { responseTimeoutMs: 20 },
+    );
+    // 提交成功
+    const p1 = provider.request({ requestId: 'c1', playerId: 'p1', kind: 'respond', text: '是否出闪', deadlineMs: 20 });
+    expect(provider.submit('c1', { type: 'respond', option: 'decline' })).toBe(true);
+    await expect(p1).resolves.toEqual({ type: 'respond', option: 'decline' });
+    expect(cancelled).toContain('c1');
+    // 超时
+    const p2 = provider.request({ requestId: 'c2', playerId: 'p1', kind: 'respond', text: '是否出闪', deadlineMs: 20 });
+    await vi.advanceTimersByTimeAsync(200);
+    await expect(p2).resolves.toEqual({ type: 'respond', option: 'decline' });
+    expect(cancelled).toContain('c2');
+  });
+
   it('cancelAll 取消全部挂起提示并返回条数（看门狗强制推进）', async () => {
     const cancelled: string[] = [];
     const provider = new SocketInputProvider(

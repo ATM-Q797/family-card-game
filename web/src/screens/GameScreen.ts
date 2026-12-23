@@ -7,7 +7,7 @@
 import type { GameView, ViewPlayer } from '../net/view';
 import type { PromptPayload } from '../net/client';
 import { client } from '../net/client';
-import { getState } from '../state';
+import { getState, setState } from '../state';
 
 const SUIT_SYMBOL: Record<string, string> = { spade: '♠', heart: '♥', club: '♣', diamond: '♦' };
 
@@ -497,7 +497,10 @@ function submitAndClear(prompt: PromptPayload, action: Parameters<typeof client.
       errEl.style.cssText = 'color:#ff8a7a;font-size:12px';
       errEl.textContent = err;
       bar.appendChild(errEl);
+      return;
     }
+    // 提交成功：立即清空提示状态，避免下一次界面刷新把旧提示条重画出来继续倒计时
+    if (getState().prompt?.promptId === prompt.promptId) setState({ prompt: null, promptDeadlineAt: null });
   });
 }
 
