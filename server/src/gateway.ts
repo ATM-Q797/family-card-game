@@ -176,6 +176,9 @@ export function attachGateway(io: Server): RoomManager {
   // 周期清理断线座位（每分钟）
   const sweeper = setInterval(() => manager.sweepDisconnected(), 60_000);
   sweeper.unref?.();
+  // 房间级看门狗（15s 巡检；90s 无任何状态变化则强制推进/判平）
+  const watchdog = setInterval(() => manager.checkWatchdog(), 15_000);
+  watchdog.unref?.();
 
   return manager;
 }
