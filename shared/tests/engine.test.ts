@@ -10,6 +10,7 @@ import {
   createInitialGameState,
   getAllCardSpecs,
   getCharacterById,
+  getViewForPlayer,
   mulberry32,
   type IGameConfig,
   type ICard,
@@ -563,6 +564,43 @@ describe('弃牌阶段', () => {
     await fx.engine.run();
     expect(fx.at(0).handCards.length).toBe(6); // 弃至体力值
     expect(fx.state.logs.some((l) => l.includes('弃置了 3 张手牌'))).toBe(true);
+  });
+});
+
+describe('五谷丰登处理区（视图可见）', () => {
+  it('亮出的牌进入视图 processingCards，点选后不残留弃牌堆', async () => {
+    const fx = makeFixture({ maxTurns: 1 });
+    fx.at(0).handCards.push(card('五谷丰登', { cardId: 'my_wugu' }));
+    let seen: string[] = [];
+    let played = false;
+    fx.input.add((req) => {
+      if (req.kind === 'play_phase' && req.playerId === 'p0') {
+        if (!played) {
+          played = true;
+          return { type: 'play_card', cardId: 'my_wugu', targets: [] };
+        }
+        return { type: 'end_play' };
+      }
+      if (req.kind === 'choose_cards' && req.text.includes('五谷丰登')) {
+        if (seen.length === 0) {
+          seen = getViewForPlayer(fx.state, req.playerId).processingCards.map((c) => c.cardId);
+        }
+        return { type: 'choose_cards', cardIds: [req.cardChoices?.[0] ?? ''] };
+      }
+      return null;
+    });
+    await fx.engine.run();
+    expect(seen).toHaveLength(4); // 4 名存活玩家各亮 1 张，且都在视图处理区可见
+    expect(new Set(seen).size).toBe(4);
+    expect(fx.state.discardCards.every((c) => c.location !== 'processing')).toBe(true);
+    // 处理区不会重复入堆：弃牌堆里同一张牌最多出现一次
+    const discardIds = fx.state.discardCards.map((c) => c.cardId);
+    expect(new Set(discardIds).size).toBe(discardIds.length);
+    // 亮出的牌都有去向（某人手牌或弃牌堆），不会凭空消失
+    const handIds = new Set([0, 1, 2, 3].flatMap((i) => fx.at(i).handCards).map((c) => c.cardId));
+    for (const id of seen) {
+      expect(handIds.has(id) || discardIds.includes(id)).toBe(true);
+    }
   });
 });
 

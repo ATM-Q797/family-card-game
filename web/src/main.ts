@@ -12,6 +12,7 @@ import { renderRoom } from './screens/RoomScreen';
 import { renderGame, renderGameBoard, renderGamePromptOnly } from './screens/GameScreen';
 import { renderCharacterSelect } from './screens/CharacterSelectScreen';
 import { renderEnd } from './screens/EndScreen';
+import { screenForRoomPhase, shouldEnterGameForPrompt } from './net/uiRoute';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 
@@ -69,7 +70,15 @@ client.on('prompt', (prompt: PromptPayload) => {
     return;
   }
   setState({ prompt, promptDeadlineAt: prompt.deadlineAt });
-  if (getState().screen !== 'game') return;
+  const st = getState();
+  if (st.screen !== 'game') {
+    // 刷新/重连竞态：服务端补发的提示可能先于界面恢复到达——切回对局屏，不能直接丢弃
+    if (shouldEnterGameForPrompt(prompt.kind, st.screen, st.myPlayerId !== null && st.room !== null)) {
+      setState({ screen: 'game' });
+      if (st.view) renderGame(app);
+    }
+    return;
+  }
   // 若对局屏还没渲染（首个 prompt 先于 view 到达），先整屏渲染
   if (!app.querySelector('.game')) {
     renderGame(app);
@@ -122,10 +131,17 @@ client.on('connState', ({ online, reason }) => {
   if (!creds) return;
   try {
     await client.connect();
-    const { room, view } = await client.reconnect();
-    const screen = room.phase === 'playing' || room.phase === 'starting' ? 'game' : room.phase === 'ended' ? 'end' : 'room';
-    setState({ screen, myPlayerId: creds.playerId, myNickname: creds.nickname, room, view });
-    if (view) setState({ view });
+    const { room, view, gameEnd } = await client.reconnect();
+    setState({
+      screen: screenForRoomPhase(room.phase),
+      myPlayerId: creds.playerId,
+      myNickname: creds.nickname,
+      room,
+      view,
+      gameEnd,
+    });
+    // 关键：状态恢复后必须重绘一次，否则界面会停在大厅（对局屏/选角屏不会自己刷新）
+    render();
   } catch {
     // 凭据失效（房间已解散/对局已结束）→ 留在大厅，清除失效凭据
     clearCredentials();
