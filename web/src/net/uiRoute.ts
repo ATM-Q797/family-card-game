@@ -20,3 +20,18 @@ export function shouldEnterGameForPrompt(kind: string, screen: AppScreen, hasSes
   if (kind === 'choose_character') return false;
   return screen !== 'game' && hasSession;
 }
+
+/** 选角确认成功后：立即进入对局屏（不再以 choose_character 提示是否还在作为切屏依据） */
+export function screenAfterCharacterConfirm(screen: AppScreen): AppScreen {
+  return screen === 'characterSelect' ? 'game' : screen;
+}
+
+/** 选角屏收到"我已分配角色"的视图：提示已被清空也应离开选角屏 */
+export function shouldLeaveCharacterSelect(screen: AppScreen, myCharacterName: string | null | undefined): boolean {
+  return screen === 'characterSelect' && Boolean(myCharacterName);
+}
+
+/** 对局屏在无提示时是否应清空提示条 DOM（取消/超时/提交后同帧移除旧按钮；观战常驻条除外） */
+export function shouldClearPromptBar(screen: AppScreen, hasPrompt: boolean, spectating: boolean): boolean {
+  return screen === 'game' && !hasPrompt && !spectating;
+}

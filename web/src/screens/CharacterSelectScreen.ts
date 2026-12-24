@@ -9,7 +9,7 @@ import { client } from '../net/client';
 const IDENTITY_NAME: Record<string, string> = { lord: '主公', loyalist: '忠臣', rebel: '反贼', spy: '内奸' };
 const IDENTITY_BADGE: Record<string, string> = { lord: 'badge-lord', loyalist: 'badge-loyalist', rebel: 'badge-rebel', spy: 'badge-spy' };
 
-export function renderCharacterSelect(root: HTMLElement, prompt: PromptPayload): void {
+export function renderCharacterSelect(root: HTMLElement, prompt: PromptPayload, onConfirmed?: () => void): void {
   const meta = (prompt.meta ?? {}) as Partial<CharacterSelectMeta>;
   const isLord = meta.isLord ?? false;
   const candidates = meta.candidates ?? [];
@@ -95,12 +95,23 @@ export function renderCharacterSelect(root: HTMLElement, prompt: PromptPayload):
 
   btn.addEventListener('click', () => {
     if (!selectedCid) return;
-    client.submitAction(prompt.promptId, { type: 'choose_character', characterId: selectedCid });
-    // 已提交：锁界面等待（服务端选角是顺序询问，提交后等下一流程推送）
+    const cid = selectedCid;
+    // 已提交：锁界面等待服务端确认
     btn.disabled = true;
     btn.textContent = '已选择 ✓';
     lockTip.textContent = '等待其他玩家选择…';
     root.querySelectorAll('.char-card').forEach((c) => ((c as HTMLElement).style.pointerEvents = 'none'));
+    client.submitAction(prompt.promptId, { type: 'choose_character', characterId: cid }, (err) => {
+      if (err) {
+        lockTip.textContent = err;
+        btn.disabled = false;
+        btn.textContent = '确 认';
+        root.querySelectorAll('.char-card').forEach((c) => ((c as HTMLElement).style.pointerEvents = ''));
+        return;
+      }
+      // 确认成功立即切到对局屏（不要依赖 choose_character 提示是否还在，提交会清空 prompt）
+      onConfirmed?.();
+    });
   });
 
   // 倒计时（60s，超时服务端自动选第一项）

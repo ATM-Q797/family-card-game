@@ -8,6 +8,7 @@ import type { GameView, ViewPlayer } from '../net/view';
 import type { PromptPayload } from '../net/client';
 import { client } from '../net/client';
 import { getState, setState } from '../state';
+import { shouldClearPromptBar } from '../net/uiRoute';
 
 const SUIT_SYMBOL: Record<string, string> = { spade: '♠', heart: '♥', club: '♣', diamond: '♦' };
 
@@ -285,9 +286,14 @@ export function renderGameBoard(root: HTMLElement): void {
     }
   }
 
-  // 中央亮牌区可能在本次视图更新中被重建（五谷丰登）：选牌点击绑定在 mini-card 上，
-  // 需要把提示条重新渲染一次，把点击事件挂到新节点
-  if (prompt && (prompt.cardChoices?.length ?? 0) > 0) renderPrompt(root, prompt, view);
+  // 提示已结束（取消/超时/提交）而 prompt=null：同帧清掉提示条旧 DOM，旧按钮不可再点；
+  // 五谷丰登亮牌区刚重建时则需要把提示条重新渲染一次，挂上新的点击事件
+  const spectating = Boolean(meNow && !meNow.alive);
+  if (shouldClearPromptBar(getState().screen, Boolean(prompt), spectating)) {
+    renderPrompt(root, null, view);
+  } else if (prompt && (prompt.cardChoices?.length ?? 0) > 0) {
+    renderPrompt(root, prompt, view);
+  }
 }
 
 /**
@@ -488,19 +494,20 @@ function miniCard(name: string, suit: string, number: number, cardId?: string): 
 /** 提交动作并本地确认：立即清提示条（防止确认框挂起重影），ack 失败则回滚提示 */
 function submitAndClear(prompt: PromptPayload, action: Parameters<typeof client.submitAction>[1], bar: HTMLElement): void {
   const prevHtml = bar.innerHTML;
+  const prevDeadline = getState().promptDeadlineAt;
   bar.innerHTML = `<div class="prompt-text" style="color:#a8d08d">✓ 已确认（${escapeHtml(action.type === 'respond' ? String(action.option) : action.type)}），等待结算…</div>`;
+  // 提交成功即清空提示状态（不等 ack）：否则下一次视图刷新可能把旧提示条重画出来继续倒计时
+  if (getState().prompt?.promptId === prompt.promptId) setState({ prompt: null, promptDeadlineAt: null });
   client.submitAction(prompt.promptId, action, (err) => {
     if (err) {
-      // 提交失败（提示已超时/不存在等）：恢复提示条并显示错误
+      // 提交失败（提示已超时/不存在等）：恢复提示状态与提示条，并显示错误
+      setState({ prompt, promptDeadlineAt: prevDeadline });
       bar.innerHTML = prevHtml;
       const errEl = document.createElement('div');
       errEl.style.cssText = 'color:#ff8a7a;font-size:12px';
       errEl.textContent = err;
       bar.appendChild(errEl);
-      return;
     }
-    // 提交成功：立即清空提示状态，避免下一次界面刷新把旧提示条重画出来继续倒计时
-    if (getState().prompt?.promptId === prompt.promptId) setState({ prompt: null, promptDeadlineAt: null });
   });
 }
 
