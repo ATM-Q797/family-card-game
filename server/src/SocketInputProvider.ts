@@ -77,7 +77,7 @@ export class SocketInputProvider implements InputProvider {
     if (!pending) return false;
     this.emitter.emitPromptCancelled(pending.req.playerId, promptId);
     this.cleanup(pending, promptId);
-    pending.resolve(this.defaultAction(pending.req));
+    pending.resolve(this.defaultAction(pending.req, this.isAI(pending.req.playerId) ? 'managed' : 'timeout'));
     return true;
   }
 
@@ -129,7 +129,7 @@ export class SocketInputProvider implements InputProvider {
       // 必须让出事件循环：纯 AI 对局若用 Promise.resolve 连成无限微任务链，
       // 会饿死 socket 收包、看门狗定时器与 /healthz（表现为 CPU 100%）
       return new Promise<PlayerAction>((resolve) => {
-        setTimeout(() => resolve(this.defaultAction(req)), 0);
+        setTimeout(() => resolve(this.defaultAction(req, 'managed')), 0);
       });
     }
     if (process.env.SIP_DEBUG)
@@ -162,7 +162,7 @@ export class SocketInputProvider implements InputProvider {
           this.emitter.emitPromptCancelled(req.playerId, req.requestId);
           this.cleanup(pending, req.requestId);
           if (process.env.SIP_DEBUG) console.log(`[SIP] ${Date.now() % 100000} timeout ${req.requestId} ${req.kind}`);
-          resolve(this.defaultAction(req));
+          resolve(this.defaultAction(req, 'timeout'));
         }, timeoutMs + grace);
       }
     });
@@ -174,10 +174,10 @@ export class SocketInputProvider implements InputProvider {
   }
 
   /** 超时/取消时的默认动作 */
-  private defaultAction(req: ActionRequest): PlayerAction {
+  private defaultAction(req: ActionRequest, reason: 'timeout' | 'managed'): PlayerAction {
     // 开放出牌阶段必须结束回合：返回 decline 会被引擎忽略并立即再次请求（托管时死循环）
     if (req.kind === 'play_phase' || req.onTimeout === 'end_turn') return { type: 'end_play' };
-    return { type: 'respond', option: 'decline' };
+    return { type: 'respond', option: 'decline', reason };
   }
 
   private cleanup(pending: PendingRequest, promptId: string): void {

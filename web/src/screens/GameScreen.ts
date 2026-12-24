@@ -9,8 +9,20 @@ import type { PromptPayload } from '../net/client';
 import { client } from '../net/client';
 import { getState, setState } from '../state';
 import { shouldClearPromptBar } from '../net/uiRoute';
+import { mergeLogLines, pickableProcessingCards } from '../net/display';
 
 const SUIT_SYMBOL: Record<string, string> = { spade: '♠', heart: '♥', club: '♣', diamond: '♦' };
+
+/** 多选提示的当前选中集合（棋盘局部重绘时保留选中态） */
+let activePicked: Set<string> | null = null;
+/** 多选提示的委托点击处理器（挂在 root 上，手牌/亮牌重建后仍有效，快速连点不丢） */
+let cardPickHandler: ((ev: MouseEvent) => void) | null = null;
+
+function clearCardPickHandler(root: HTMLElement): void {
+  if (!cardPickHandler) return;
+  root.removeEventListener('click', cardPickHandler);
+  cardPickHandler = null;
+}
 
 function suitColor(suit: string): string {
   return suit === 'heart' || suit === 'diamond' ? '#ff8a7a' : '#c8d8c8';
@@ -27,11 +39,13 @@ function identityName(identity: string | null): string {
 }
 
 export function renderGame(root: HTMLElement): void {
-  const { view, prompt, myPlayerId } = getState();
+  const { view, prompt, myPlayerId, systemLogs } = getState();
   if (!view || !myPlayerId) return;
   const me = view.players.find((p) => p.playerId === myPlayerId);
   if (!me) return;
   const others = view.players.filter((p) => p.playerId !== myPlayerId);
+  // 中央区只展示"当前提示可选"的处理区亮牌；提示已切换则不显示，避免残留上一轮五谷亮牌
+  const processing = pickableProcessingCards(view.processingCards, prompt?.cardChoices);
 
   root.innerHTML = `
     <style>
@@ -130,23 +144,23 @@ export function renderGame(root: HTMLElement): void {
           <div class="deck-info">
             <div class="deck-row">
               <div class="pile">
-                <div class="pile-title">牌堆 ${view.deckCount}</div>
+                <div class="pile-title" id="pileDeck">牌堆 ${view.deckCount}</div>
                 <div class="pile-cards">🀄</div>
               </div>
               <div class="table-cards" id="tableCards">
-                ${view.processingCards.length > 0
-                  ? view.processingCards.map((c) => miniCard(c.name, c.suit, c.number, c.cardId)).join('')
+                ${processing.length > 0
+                  ? processing.map((c) => miniCard(c.name, c.suit, c.number, c.cardId)).join('')
                   : view.recentDiscards.map((c) => miniCard(c.name, c.suit, c.number)).join('')}
               </div>
               <div class="pile">
-                <div class="pile-title">弃牌 ${view.discardCount}</div>
+                <div class="pile-title" id="pileDiscard">弃牌 ${view.discardCount}</div>
                 <div class="pile-cards">🗑</div>
               </div>
             </div>
-            <div class="table-hint">${view.processingCards.length > 0 ? '【五谷丰登】亮出的牌 — 点选后确认' : '最近打出的牌'}</div>
+            <div class="table-hint">${processing.length > 0 ? '【五谷丰登】亮出的牌 — 点选后确认' : '最近打出的牌'}</div>
           </div>
         </div>
-        <div class="logs" id="logs">${view.recentLogs.map((l) => escapeHtml(l)).join('<br/>')}</div>
+        <div class="logs" id="logs">${mergeLogLines(view.recentLogs, systemLogs).map((l) => escapeHtml(l)).join('<br/>')}</div>
       </div>
       <div class="me">
         <div class="me-head">
@@ -155,6 +169,7 @@ export function renderGame(root: HTMLElement): void {
           ${me.isLord ? '<span class="pc-id">主公</span>' : ''}
           ${me.identity ? `<span class="pc-id">${identityName(me.identity)}</span>` : ''}
           <span class="hp">${hpBars(me.hpCurrent, me.hpMax)}</span>
+          ${me.isAI ? '<span class="tag offline">托管</span>' : ''}
           <div class="my-tags">${me.equipment.map((e) => `<span class="tag">${escapeHtml(e.name)}</span>`).join('')}
             ${me.judgeCards.map((j) => `<span class="tag" style="color:#ff8a7a">判定:${escapeHtml(j.name)}</span>`).join('')}</div>
           <div class="skill-tags" id="skillTags">
@@ -193,7 +208,7 @@ export function renderGame(root: HTMLElement): void {
  * 若整屏重绘会销毁提示条 DOM 导致点击无响应。
  */
 export function renderGameBoard(root: HTMLElement): void {
-  const { view, prompt, myPlayerId } = getState();
+  const { view, prompt, myPlayerId, systemLogs } = getState();
   if (!view || !myPlayerId) return;
   const board = root.querySelector('.game');
   if (!board) {
@@ -214,11 +229,15 @@ export function renderGameBoard(root: HTMLElement): void {
   const me = view.players.find((p) => p.playerId === myPlayerId);
   const others = view.players.filter((p) => p.playerId !== myPlayerId);
 
-  // 1. 顶栏
+  // 1. 顶栏 + 中央牌堆/弃牌计数（原来只更新顶栏，pile-title 会停在首帧）
   const topbar = root.querySelector('.topbar');
   if (topbar) {
     topbar.innerHTML = `<span>回合 ${view.turnNumber} · ${phaseName(view.phase)}</span><span>牌堆 ${view.deckCount} · 弃牌 ${view.discardCount}</span>`;
   }
+  const pileDeck = root.querySelector('#pileDeck');
+  if (pileDeck) pileDeck.textContent = `牌堆 ${view.deckCount}`;
+  const pileDiscard = root.querySelector('#pileDiscard');
+  if (pileDiscard) pileDiscard.textContent = `弃牌 ${view.discardCount}`;
 
   // 2. 对手面板
   const opp = root.querySelector('.opponents');
@@ -227,24 +246,24 @@ export function renderGameBoard(root: HTMLElement): void {
     bindOpponentCardEvents(root, view, myPlayerId);
   }
 
-  // 3. 中央展示区
+  // 3. 中央展示区（只展示当前提示可选的亮牌，提示切换后立即消失）
+  const processing = pickableProcessingCards(view.processingCards, prompt?.cardChoices);
   const table = root.querySelector('.table-cards');
   if (table) {
     table.innerHTML =
-      view.processingCards.length > 0
-        ? view.processingCards.map((c) => miniCard(c.name, c.suit, c.number, c.cardId)).join('')
+      processing.length > 0
+        ? processing.map((c) => miniCard(c.name, c.suit, c.number, c.cardId)).join('')
         : view.recentDiscards.map((c) => miniCard(c.name, c.suit, c.number)).join('');
   }
   const tableHint = root.querySelector('.table-hint');
   if (tableHint) {
-    tableHint.textContent =
-      view.processingCards.length > 0 ? '【五谷丰登】亮出的牌 — 点选后确认' : '最近打出的牌';
+    tableHint.textContent = processing.length > 0 ? '【五谷丰登】亮出的牌 — 点选后确认' : '最近打出的牌';
   }
 
-  // 4. 日志（尾部变化才滚动）
+  // 4. 日志（尾部变化才滚动；合并系统事件日志）
   const logs = root.querySelector('#logs') as HTMLElement | null;
   if (logs) {
-    const html = view.recentLogs.map((l) => escapeHtml(l)).join('<br/>');
+    const html = mergeLogLines(view.recentLogs, systemLogs).map((l) => escapeHtml(l)).join('<br/>');
     if (logs.innerHTML !== html) {
       logs.innerHTML = html;
       logs.scrollTo({ top: 999999 });
@@ -262,6 +281,7 @@ export function renderGameBoard(root: HTMLElement): void {
         ${me.isLord ? '<span class="pc-id">主公</span>' : ''}
         ${me.identity ? `<span class="pc-id">${identityName(me.identity)}</span>` : ''}
         <span class="hp">${hpBars(me.hpCurrent, me.hpMax)}</span>
+        ${me.isAI ? '<span class="tag offline">托管</span>' : ''}
         <div class="my-tags">${me.equipment.map((e) => `<span class="tag">${escapeHtml(e.name)}</span>`).join('')}
           ${me.judgeCards.map((j) => `<span class="tag" style="color:#ff8a7a">判定:${escapeHtml(j.name)}</span>`).join('')}</div>
         <div class="skill-tags" id="skillTags">
@@ -286,13 +306,19 @@ export function renderGameBoard(root: HTMLElement): void {
     }
   }
 
-  // 提示已结束（取消/超时/提交）而 prompt=null：同帧清掉提示条旧 DOM，旧按钮不可再点；
-  // 五谷丰登亮牌区刚重建时则需要把提示条重新渲染一次，挂上新的点击事件
+  // 多选提示进行中：手牌/亮牌节点被重建后，按选中集合恢复高亮（不重建整排、不丢点）
+  if (activePicked && activePicked.size > 0) {
+    root.querySelectorAll('.cardv, .mini-card').forEach((el) => {
+      const id = (el as HTMLElement).dataset.cardId;
+      if (id && activePicked?.has(id)) el.classList.add('selected');
+    });
+  }
+
+  // 提示已结束（取消/超时/提交）而 prompt=null：同帧清掉提示条旧 DOM，旧按钮不可再点。
+  // 有提示时不重绘提示条——多选点击走事件委托，避免整排重建丢选中。
   const spectating = Boolean(meNow && !meNow.alive);
   if (shouldClearPromptBar(getState().screen, Boolean(prompt), spectating)) {
     renderPrompt(root, null, view);
-  } else if (prompt && (prompt.cardChoices?.length ?? 0) > 0) {
-    renderPrompt(root, prompt, view);
   }
 }
 
@@ -513,6 +539,9 @@ function submitAndClear(prompt: PromptPayload, action: Parameters<typeof client.
 
 /** 提示条：倒计时 + 选项/出牌/选人交互 */
 function renderPrompt(root: HTMLElement, prompt: PromptPayload | null, view: GameView): void {
+  // 每次渲染新提示前先摘掉上一轮的多选委托，避免重复绑定/误点旧按钮
+  clearCardPickHandler(root);
+  activePicked = null;
   const bar = root.querySelector('#promptbar') as HTMLElement;
   const { myPlayerId, promptDeadlineAt } = getState();
   if (!bar) return;
@@ -618,26 +647,36 @@ function renderPrompt(root: HTMLElement, prompt: PromptPayload | null, view: Gam
       <div class="prompt-opts"><button id="btnConfirmCards" disabled>确认</button><span id="pickHint" style="align-self:center;color:#9ab89a;font-size:13px"></span></div>
     `;
     const picked = new Set<string>();
+    activePicked = picked;
     const clickable = '.cardv, .mini-card'; // 手牌 + 桌面中央亮出的牌（五谷丰登）
-    root.querySelectorAll(clickable).forEach((el) => {
-      el.addEventListener('click', () => {
-        const id = (el as HTMLElement).dataset.cardId;
-        if (!id || !prompt.cardChoices?.includes(id)) return;
-        if (picked.has(id)) {
-          picked.delete(id);
-          el.classList.remove('selected');
-        } else {
-          picked.add(id);
-          el.classList.add('selected');
-        }
-        const btn = bar.querySelector('#btnConfirmCards') as HTMLButtonElement | null;
-        const hint = bar.querySelector('#pickHint');
-        if (btn) btn.disabled = picked.size === 0;
-        if (hint) hint.textContent = picked.size ? `已选 ${picked.size} 张` : '';
-      });
-    });
+    const refreshPick = () => {
+      const btn = bar.querySelector('#btnConfirmCards') as HTMLButtonElement | null;
+      const hint = bar.querySelector('#pickHint');
+      if (btn) btn.disabled = picked.size === 0;
+      if (hint) hint.textContent = picked.size ? `已选 ${picked.size} 张` : '';
+    };
+    // 委托绑定在 root 上：手牌/亮牌节点重建后依然有效，连续点击只切换选中态，不重建整排
+    cardPickHandler = (ev: MouseEvent) => {
+      const el = (ev.target as HTMLElement | null)?.closest(clickable) as HTMLElement | null;
+      if (!el) return;
+      const id = el.dataset.cardId;
+      if (!id || !prompt.cardChoices?.includes(id)) return;
+      if (picked.has(id)) {
+        picked.delete(id);
+        el.classList.remove('selected');
+      } else {
+        picked.add(id);
+        el.classList.add('selected');
+      }
+      refreshPick();
+    };
+    root.addEventListener('click', cardPickHandler);
+    refreshPick();
     bar.querySelector('#btnConfirmCards')?.addEventListener('click', () => {
-      submitAndClear(prompt, { type: 'choose_cards', cardIds: [...picked] }, bar);
+      const cardIds = [...picked];
+      clearCardPickHandler(root);
+      activePicked = null;
+      submitAndClear(prompt, { type: 'choose_cards', cardIds }, bar);
     });
   } else if (prompt.playerChoices && prompt.playerChoices.length > 0) {
     // 选人类：点对手面板

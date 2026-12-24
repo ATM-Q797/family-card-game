@@ -3,13 +3,13 @@
  */
 import type { GameEndSummary, RoomSummary } from '../net/view';
 import { client } from '../net/client';
+import { endScreenText } from '../net/display';
 import { setState } from '../state';
 
 const IDENTITY_NAME: Record<string, string> = { lord: '主公', loyalist: '忠臣', rebel: '反贼', spy: '内奸' };
-const CAMP_NAME: Record<string, string> = { loyalist: '主公方胜 🎉', rebel: '反贼胜 🎉', neutral: '内奸胜 🎉' };
 
 export function renderEnd(root: HTMLElement, summary: GameEndSummary, room: RoomSummary | null): void {
-  const campText = summary.winnerCamp ? (CAMP_NAME[summary.winnerCamp] ?? summary.winnerCamp) : summary.winnerDescription;
+  const { title, desc } = endScreenText(summary);
   root.innerHTML = `
     <style>
       .end { max-width: 560px; margin: 8vh auto; padding: 24px; text-align: center; }
@@ -29,8 +29,8 @@ export function renderEnd(root: HTMLElement, summary: GameEndSummary, room: Room
       .end .wait { color: #9ab89a; font-size: 13px; margin-top: 12px; min-height: 18px; }
     </style>
     <div class="end">
-      <h1>${campText}</h1>
-      <div class="desc">${escapeHtml(summary.winnerDescription)}</div>
+      <h1>${escapeHtml(title)}</h1>
+      ${desc ? `<div class="desc">${escapeHtml(desc)}</div>` : ''}
       <div class="identity-list">
         ${summary.identities
           .map(

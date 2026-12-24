@@ -176,7 +176,7 @@ export class RoomManager {
     // 宽限内重连：撤销转托管计时器，原挂起提示保持有效（gateway 随后补发）
     this.clearGraceTimer(room.roomCode, seat.playerId);
     room.lastActivityAt = Date.now(); // 玩家动作：看门狗重新计时
-    if (room.input) room.input.setAI(seat.playerId, false); // 恢复真人操作
+    this.setSeatAI(room, seat.playerId, false); // 恢复真人操作（并同步视图 isAI）
     this.host.broadcastRoom(room.roomCode, 'roomUpdate', this.roomSummary(room));
     return { room, seat };
   }
@@ -238,7 +238,7 @@ export class RoomManager {
       const seat = r.seats.find((s) => s.playerId === playerId);
       if (!seat || seat.connected) return; // 宽限内已重连
       // 宽限到期：转托管并取消该玩家挂起提示，保证对局在有限时间内继续
-      r.input.setAI(playerId, true);
+      this.setSeatAI(r, playerId, true);
       r.input.cancelAllOf(playerId);
       r.lastActivityAt = Date.now();
       this.host.broadcastGameEvent(r.roomCode, {
@@ -249,6 +249,14 @@ export class RoomManager {
     }, this.disconnectGraceMs);
     timer.unref?.();
     this.graceTimers.set(key, timer);
+  }
+
+  /** 同步托管状态到 provider 与对局状态（视图 isAI 才能显示「托管」标记），并刷新视图 */
+  private setSeatAI(room: Room, playerId: string, isAI: boolean): void {
+    room.input?.setAI(playerId, isAI);
+    const player = room.state?.players.find((p) => p.playerId === playerId);
+    if (player) player.isAI = isAI;
+    this.broadcastViews(room.roomCode);
   }
 
   /** 撤销某玩家的转托管宽限计时器 */

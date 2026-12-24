@@ -1,0 +1,84 @@
+{
+  "checks": {
+    "四人确认选角后均进入对局屏": {
+      "pass": true,
+      "detail": "4/4 已发牌"
+    },
+    "断线满宽限后其他玩家面板出现「托管」标记": {
+      "pass": false,
+      "detail": "面板托管标记 1 个；日志含「进入托管」=false"
+    },
+    "断线后重连回到对局（托管标记应消失）": {
+      "pass": true,
+      "detail": "已回到对局屏"
+    },
+    "自己回合刷新仍保出牌权": {
+      "pass": true,
+      "detail": "刷新 312ms；提示恢复=true；回合 2→2"
+    },
+    "中央牌堆/弃牌计数与顶栏一致且随对局刷新": {
+      "pass": true,
+      "detail": "采样 208 次、不一致 0 次；牌堆数值变化 11 次"
+    },
+    "完整对局到结算": {
+      "pass": true,
+      "detail": "结算标题「反贼胜 🎉」"
+    },
+    "整局无冻结（最大间隔 < 90s）": {
+      "pass": true,
+      "detail": "最大间隔 16s，共 9 回合"
+    },
+    "结算屏标题与描述不重复": {
+      "pass": true,
+      "detail": "标题「反贼胜 🎉」描述「反贼获胜：主公阵亡」"
+    },
+    "五谷亮牌可见、可点选": {
+      "pass": true,
+      "detail": "点选成功 4 次；点不动 0 次"
+    },
+    "五谷提示切换后无亮牌残影": {
+      "pass": true,
+      "detail": "非五谷提示时仍显示可点亮的帧数 0"
+    },
+    "选牌提交后提示条不再复活": {
+      "pass": true,
+      "detail": "同一条提示再现 0 次"
+    },
+    "手牌多选快速连点不丢选中": {
+      "pass": true,
+      "detail": "连点用例 9 次，全部选中 9 次（1/1, 3/3, 3/3, 1/1）"
+    },
+    "结算后可再来一局": {
+      "pass": true,
+      "detail": "新局画面：对局,对局,对局,对局"
+    }
+  },
+  "issues": [
+    "断线满宽限后未观察到托管标记"
+  ],
+  "piles": {
+    "samples": 208,
+    "mismatches": 0,
+    "changes": 11
+  },
+  "wugu": {},
+  "end": {
+    "title": "反贼胜 🎉",
+    "desc": "反贼获胜：主公阵亡"
+  },
+  "ai": {
+    "aiTags": 1,
+    "hasLog": false
+  },
+  "refresh": {
+    "turnBefore": 2,
+    "reloadMs": 312,
+    "turnAfter": 2
+  },
+  "roomCode": "V5UP9Z",
+  "gameEnded": true,
+  "consoleErrors": [],
+  "turns": 9,
+  "maxGapSec": 16,
+  "elapsedSec": 41
+}

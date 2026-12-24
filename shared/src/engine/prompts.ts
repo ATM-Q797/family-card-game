@@ -19,7 +19,7 @@ export type PlayerAction =
       asSubType?: CardSubType;
     }
   | { type: 'end_play' }
-  | { type: 'respond'; option: string }
+  | { type: 'respond'; option: string; /** 兜底来源：超时 / 托管（日志文案区分用） */ reason?: 'timeout' | 'managed' }
   | { type: 'choose_cards'; cardIds: string[] }
   | { type: 'choose_player'; playerId: string }
   | { type: 'choose_character'; characterId: string }

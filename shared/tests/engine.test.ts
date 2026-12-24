@@ -59,6 +59,8 @@ function makeFixture(opts: {
   deck?: ICard[];
   hp?: Record<number, number>;
   maxTurns?: number;
+  /** 跳过默认弃牌规则（测试弃牌兜底文案用） */
+  skipAutoDiscard?: boolean;
 } = {}): Fixture {
   const input = new ScriptedInputProvider();
   const rng = mulberry32(20260830);
@@ -102,17 +104,19 @@ function makeFixture(opts: {
   state.currentPlayerId = state.players.find((p) => p.isLord)?.playerId ?? 'p0';
 
   // 全局自动弃牌规则：按提示文本解析需弃张数，从手牌尾部选（保护测试牌不被误弃）
-  input.add((req) => {
-    if (req.kind === 'discard') {
-      const m = /弃置 (\d+) 张手牌/.exec(req.text);
-      if (m) {
-        const n = Number(m[1]);
-        const ids = req.cardChoices ?? [];
-        return { type: 'choose_cards', cardIds: ids.slice(-n) };
+  if (!opts.skipAutoDiscard) {
+    input.add((req) => {
+      if (req.kind === 'discard') {
+        const m = /弃置 (\d+) 张手牌/.exec(req.text);
+        if (m) {
+          const n = Number(m[1]);
+          const ids = req.cardChoices ?? [];
+          return { type: 'choose_cards', cardIds: ids.slice(-n) };
+        }
       }
-    }
-    return null;
-  });
+      return null;
+    });
+  }
 
   const engine = GameEngine.fromState({ input, rng, config }, state);
   return {
@@ -658,6 +662,26 @@ describe('出牌结算不重复入弃牌堆（牌堆耗尽洗牌）', () => {
     // 任何牌都不能同时出现在手牌与弃牌堆
     const handIds = new Set(fx.state.players.flatMap((p) => p.handCards.map((c) => c.cardId)));
     for (const c of fx.state.discardCards) expect(handIds.has(c.cardId)).toBe(false);
+  });
+});
+
+describe('弃牌兜底日志（托管与超时区分）', () => {
+  async function runDiscard(reason?: 'managed'): Promise<string[]> {
+    const fx = makeFixture({ maxTurns: 1, skipAutoDiscard: true });
+    fx.at(0).hpCurrent = 1; // 手牌 6 > 体力 1，必然进入弃牌阶段
+    fx.input.add((req) => {
+      if (req.kind === 'play_phase') return { type: 'end_play' };
+      // 不返回合法弃牌数量 → 走随机兜底；reason 区分托管/超时
+      if (req.kind === 'discard') return reason ? { type: 'respond', option: 'decline', reason } : null;
+      return null;
+    });
+    await fx.engine.run();
+    return fx.state.logs.filter((l): l is string => typeof l === 'string');
+  }
+
+  it('托管中未弃牌写「托管」、超时写「超时」', async () => {
+    expect((await runDiscard('managed')).some((l) => l.includes('托管中未主动弃牌'))).toBe(true);
+    expect((await runDiscard()).some((l) => l.includes('超时未弃牌'))).toBe(true);
   });
 });
 

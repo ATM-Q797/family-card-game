@@ -78,7 +78,11 @@ export function renderLobby(root: HTMLElement): void {
       return;
     }
     ($('btnCreate') as HTMLButtonElement).disabled = true;
-    if (!(await ensureConnected())) return;
+    if (!(await ensureConnected())) {
+      // 连接失败要恢复可点击，否则用户永远无法重试
+      ($('btnCreate') as HTMLButtonElement).disabled = false;
+      return;
+    }
     try {
       const creds = await client.createRoom(nick, maxPlayers);
       setState({ screen: 'room', myPlayerId: creds.playerId, myNickname: nick });
@@ -96,7 +100,11 @@ export function renderLobby(root: HTMLElement): void {
       return;
     }
     ($('btnJoin') as HTMLButtonElement).disabled = true;
-    if (!(await ensureConnected())) return;
+    if (!(await ensureConnected())) {
+      // 连接失败要恢复可点击，否则用户永远无法重试
+      ($('btnJoin') as HTMLButtonElement).disabled = false;
+      return;
+    }
     try {
       const creds = await client.joinRoom(code, nick);
       setState({ screen: 'room', myPlayerId: creds.playerId, myNickname: nick });

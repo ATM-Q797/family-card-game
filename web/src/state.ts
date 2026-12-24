@@ -16,6 +16,8 @@ export interface AppState {
   gameEnd: GameEndSummary | null;
   /** 提示倒计时截止时间戳 */
   promptDeadlineAt: number | null;
+  /** 系统事件日志（看门狗/托管等走 gameEvent，不在 view.recentLogs 里） */
+  systemLogs: string[];
 }
 
 type Listener = (state: AppState) => void;
@@ -30,6 +32,7 @@ const state: AppState = {
   prompt: null,
   gameEnd: null,
   promptDeadlineAt: null,
+  systemLogs: [],
 };
 
 const listeners = new Set<Listener>();
