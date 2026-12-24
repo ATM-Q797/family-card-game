@@ -12,7 +12,12 @@ import { renderRoom } from './screens/RoomScreen';
 import { renderGame, renderGameBoard, renderGamePromptOnly } from './screens/GameScreen';
 import { renderCharacterSelect } from './screens/CharacterSelectScreen';
 import { renderEnd } from './screens/EndScreen';
-import { screenForRoomPhase, shouldEnterGameForPrompt } from './net/uiRoute';
+import {
+  screenAfterCharacterConfirm,
+  screenForRoomPhase,
+  shouldEnterGameForPrompt,
+  shouldLeaveCharacterSelect,
+} from './net/uiRoute';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 
@@ -49,24 +54,31 @@ client.on('gameStart', () => {
 client.on('view', (view: GameView) => {
   setState({ view });
   const st = getState();
-  // 关键：选角提交后客户端停在选角屏，而 gameStart 在选角前已广播过——
-  // 用"我的角色已分配"作为切回对局屏的信号（选角全部完成后服务端会推送带角色的视图）
-  if (st.screen === 'characterSelect' && st.prompt?.kind === 'choose_character') {
-    const me = view.players.find((p) => p.playerId === st.myPlayerId);
-    if (me?.characterName) {
-      setState({ screen: 'game', prompt: null, promptDeadlineAt: null });
-      renderGame(app);
-      return;
-    }
+  // 选角确认（或超时自动选角）后角色已分配 → 离开选角屏。
+  // 注意：不能用 prompt?.kind === 'choose_character' 判断——提交成功会清空 prompt，会卡在等待页。
+  const me = view.players.find((p) => p.playerId === st.myPlayerId);
+  if (shouldLeaveCharacterSelect(st.screen, me?.characterName)) {
+    setState({ screen: 'game', prompt: null, promptDeadlineAt: null });
+    renderGame(app);
+    return;
   }
   if (st.screen === 'game') renderGameBoard(app); // 只更新棋盘（不重建提示条，避免吞点击）
 });
+
+/** 选角确认成功：立即切到对局屏，不再停在"等待其他玩家选择…" */
+function confirmCharacterSelection(): void {
+  const st = getState();
+  const next = screenAfterCharacterConfirm(st.screen);
+  if (next === st.screen) return;
+  setState({ screen: next, prompt: null, promptDeadlineAt: null });
+  if (st.view) renderGame(app);
+}
 
 client.on('prompt', (prompt: PromptPayload) => {
   // 选角提示 → 独立屏；其余提示进对局屏提示条
   if (prompt.kind === 'choose_character') {
     setState({ screen: 'characterSelect', prompt, promptDeadlineAt: prompt.deadlineAt });
-    renderCharacterSelect(app, prompt);
+    renderCharacterSelect(app, prompt, confirmCharacterSelection);
     return;
   }
   setState({ prompt, promptDeadlineAt: prompt.deadlineAt });
@@ -88,7 +100,10 @@ client.on('prompt', (prompt: PromptPayload) => {
 });
 
 client.on('promptCancelled', ({ promptId }) => {
-  if (getState().prompt?.promptId === promptId) setState({ prompt: null, promptDeadlineAt: null });
+  if (getState().prompt?.promptId !== promptId) return;
+  setState({ prompt: null, promptDeadlineAt: null });
+  // 只改状态不重绘会留着旧提示条与旧按钮：取消/超时后必须同帧清掉 DOM
+  if (getState().screen === 'game') renderGamePromptOnly(app);
 });
 
 client.on('gameEnd', (summary) => {

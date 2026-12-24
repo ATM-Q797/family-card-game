@@ -5,7 +5,13 @@
  * "screen 还停在大厅/房间" 被丢弃。
  */
 import { describe, expect, it } from 'vitest';
-import { screenForRoomPhase, shouldEnterGameForPrompt } from '../src/net/uiRoute';
+import {
+  screenAfterCharacterConfirm,
+  screenForRoomPhase,
+  shouldClearPromptBar,
+  shouldEnterGameForPrompt,
+  shouldLeaveCharacterSelect,
+} from '../src/net/uiRoute';
 
 describe('刷新恢复路由', () => {
   it('按房间阶段恢复屏幕：对局中回到对局屏', () => {
@@ -25,5 +31,21 @@ describe('刷新恢复路由', () => {
     expect(shouldEnterGameForPrompt('choose_character', 'lobby', true)).toBe(false);
     // 会话尚未恢复：留给恢复流程统一渲染
     expect(shouldEnterGameForPrompt('play_phase', 'lobby', false)).toBe(false);
+  });
+
+  it('选角确认后立即进入对局屏，不再依赖 choose_character 提示是否还在', () => {
+    expect(screenAfterCharacterConfirm('characterSelect')).toBe('game');
+    expect(screenAfterCharacterConfirm('game')).toBe('game');
+    // 提交成功会发 promptCancelled 清空 prompt；但角色已分配就应离开选角屏
+    expect(shouldLeaveCharacterSelect('characterSelect', '诸葛亮')).toBe(true);
+    expect(shouldLeaveCharacterSelect('characterSelect', null)).toBe(false);
+    expect(shouldLeaveCharacterSelect('game', '诸葛亮')).toBe(false);
+  });
+
+  it('取消/超时/提交后清空提示条 DOM（观战常驻条与选角屏除外）', () => {
+    expect(shouldClearPromptBar('game', false, false)).toBe(true);
+    expect(shouldClearPromptBar('game', true, false)).toBe(false); // 有提示时交给 renderPrompt
+    expect(shouldClearPromptBar('game', false, true)).toBe(false); // 观战常驻条不能被覆盖
+    expect(shouldClearPromptBar('characterSelect', false, false)).toBe(false);
   });
 });
