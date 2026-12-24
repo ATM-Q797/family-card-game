@@ -113,8 +113,11 @@ export function getViewForPlayer(state: IGameState, viewOf: string, logTail = 30
     recentLogs: (state.logs.slice(-logTail) as (string | { text: string; visibleTo: string[] })[])
       .filter((l) => typeof l === 'string' || l.visibleTo.includes(viewOf))
       .map((l) => (typeof l === 'string' ? l : l.text)),
-    // 最近 6 张进弃牌堆的牌（打出/弃置展示）
-    recentDiscards: state.discardCards.slice(-6).map((c) => ({ cardId: c.cardId, name: c.name, suit: c.suit, number: c.number })),
+    // 最近 6 张进弃牌堆的牌（打出/弃置展示；处理区亮牌单独展示，避免切换提示后残留）
+    recentDiscards: state.discardCards
+      .filter((c) => c.location !== 'processing')
+      .slice(-6)
+      .map((c) => ({ cardId: c.cardId, name: c.name, suit: c.suit, number: c.number })),
     // 处理区（五谷丰登亮出的待选牌）
     processingCards: state.discardCards
       .filter((c) => c.location === 'processing')

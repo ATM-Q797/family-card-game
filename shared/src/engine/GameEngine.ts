@@ -463,7 +463,10 @@ export class GameEngine implements EngineHost {
     }
     if (randomPicks.length > 0) {
       this.discardCards(pid, randomPicks);
-      this.announce(`${p.playerName} 超时未弃牌，系统随机弃置 ${randomPicks.length} 张手牌`);
+      const reason = act.type === 'respond' ? act.reason : undefined;
+      this.announce(
+        `${p.playerName} ${reason === 'managed' ? '托管中未主动弃牌' : '超时未弃牌'}，系统随机弃置 ${randomPicks.length} 张手牌`,
+      );
     }
   }
 
@@ -1059,10 +1062,13 @@ export class GameEngine implements EngineHost {
           if (actP.type === 'choose_cards' && actP.cardIds[0] && remaining().includes(actP.cardIds[0])) {
             pickedId = actP.cardIds[0];
           } else {
-            // 超时/无效选择：随机拿一张剩余的
+            // 超时/托管/无效选择：随机拿一张剩余的
             const remainingIds = remaining();
             pickedId = remainingIds.length > 0 ? this.pickRandom(remainingIds) : undefined;
-            if (pickedId) this.announce(`${t.playerName} 超时未选择，系统随机分配一张`);
+            const reason = actP.type === 'respond' ? actP.reason : undefined;
+            if (pickedId) {
+              this.announce(`${t.playerName} ${reason === 'managed' ? '托管中未选择' : '超时未选择'}，系统随机分配一张`);
+            }
           }
           if (pickedId) {
             const idx = revealed.findIndex((c) => c.cardId === pickedId && c.location === 'processing');

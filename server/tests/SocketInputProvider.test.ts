@@ -76,7 +76,7 @@ describe('SocketInputProvider 超时语义', () => {
       onTimeout: 'decline',
     });
     await vi.advanceTimersByTimeAsync(200);
-    await expect(pending).resolves.toEqual({ type: 'respond', option: 'decline' });
+    await expect(pending).resolves.toEqual({ type: 'respond', option: 'decline', reason: 'timeout' });
   });
 
   it('提交成功与超时都会发 promptCancelled（客户端据此清提示条，避免旧提示复活）', async () => {
@@ -93,7 +93,7 @@ describe('SocketInputProvider 超时语义', () => {
     // 超时
     const p2 = provider.request({ requestId: 'c2', playerId: 'p1', kind: 'respond', text: '是否出闪', deadlineMs: 20 });
     await vi.advanceTimersByTimeAsync(200);
-    await expect(p2).resolves.toEqual({ type: 'respond', option: 'decline' });
+    await expect(p2).resolves.toEqual({ type: 'respond', option: 'decline', reason: 'timeout' });
     expect(cancelled).toContain('c2');
   });
 
@@ -107,7 +107,7 @@ describe('SocketInputProvider 超时语义', () => {
     const p2 = provider.request({ requestId: 'w2', playerId: 'p2', kind: 'choose_cards', text: '选牌', cardChoices: ['c2'], deadlineMs: null });
     expect(provider.cancelAll()).toBe(2);
     expect(cancelled.sort()).toEqual(['w1', 'w2']);
-    await expect(p1).resolves.toEqual({ type: 'respond', option: 'decline' });
-    await expect(p2).resolves.toEqual({ type: 'respond', option: 'decline' });
+    await expect(p1).resolves.toEqual({ type: 'respond', option: 'decline', reason: 'timeout' });
+    await expect(p2).resolves.toEqual({ type: 'respond', option: 'decline', reason: 'timeout' });
   });
 });

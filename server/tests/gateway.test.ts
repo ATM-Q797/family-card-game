@@ -13,7 +13,7 @@ import { io as ioClient, type Socket } from 'socket.io-client';
 import { Server } from 'socket.io';
 import { attachGateway } from '../src/gateway.js';
 import { createHttpServer } from '../src/http.js';
-import type { GameView } from '@jiarenpai/shared';
+import { getViewForPlayer, type GameView } from '@jiarenpai/shared';
 
 let httpServer: ReturnType<typeof createHttpServer>;
 let ioServer: Server;
@@ -376,6 +376,23 @@ describe('第二轮回归（全员离线 / 刷新恢复）', () => {
     expect(resent.promptId).toBe(payload.promptId);
     expect(resent.reconnected).toBe(true);
     sNew.disconnect();
+    sockets.forEach((s) => s.disconnect());
+  });
+
+  it('托管状态同步到玩家视图（isAI=true，客户端可显示「托管」）', { timeout: 20_000 }, async () => {
+    const { sockets, roomCode, playerIds } = await setupRoomWith4Players({
+      responseTimeoutMs: 600_000,
+      playPhaseTimeoutMs: null,
+    });
+    sockets[2]?.disconnect();
+    const pid = playerIds[2]!;
+    await waitUntil(
+      () => manager.getRoom(roomCode)?.state?.players.find((p) => p.playerId === pid)?.isAI === true,
+      6000,
+    );
+    const room = manager.getRoom(roomCode)!;
+    const view = getViewForPlayer(room.state!, playerIds[0]!);
+    expect(view.players.find((p) => p.playerId === pid)?.isAI).toBe(true);
     sockets.forEach((s) => s.disconnect());
   });
 

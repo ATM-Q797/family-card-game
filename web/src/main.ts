@@ -12,6 +12,7 @@ import { renderRoom } from './screens/RoomScreen';
 import { renderGame, renderGameBoard, renderGamePromptOnly } from './screens/GameScreen';
 import { renderCharacterSelect } from './screens/CharacterSelectScreen';
 import { renderEnd } from './screens/EndScreen';
+import { formatSystemEvent } from './net/display';
 import {
   screenAfterCharacterConfirm,
   screenForRoomPhase,
@@ -48,7 +49,16 @@ client.on('roomDissolved', () => {
 });
 
 client.on('gameStart', () => {
-  setState({ screen: 'game', view: null, prompt: null, gameEnd: null });
+  setState({ screen: 'game', view: null, prompt: null, gameEnd: null, systemLogs: [] });
+});
+
+/** 系统事件（看门狗强制推进/托管等）→ 日志区；引擎日志已随视图下发，合并时按行去重 */
+client.on('gameEvent', (evt) => {
+  const st = getState();
+  const line = formatSystemEvent(evt, st.view?.players ?? []);
+  if (!line) return;
+  setState({ systemLogs: [...st.systemLogs, line].slice(-50) });
+  if (getState().screen === 'game') renderGameBoard(app);
 });
 
 client.on('view', (view: GameView) => {
@@ -96,7 +106,8 @@ client.on('prompt', (prompt: PromptPayload) => {
     renderGame(app);
     return;
   }
-  renderGamePromptOnly(app); // 只更新提示条（保留手牌选择状态与事件绑定）
+  // 新提示到达：整屏重绘，同帧清掉中央区上一轮亮牌/旧提示（避免残影点了无效）
+  renderGame(app);
 });
 
 client.on('promptCancelled', ({ promptId }) => {
